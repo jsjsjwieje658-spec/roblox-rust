@@ -1,6 +1,6 @@
 # Build, ký & đo hiệu năng trên iOS thật (macOS + Xcode)
 
-Phần Rust host, CLI, test Rust/C và audit IPA đã chạy trên Linux. **Khâu tạo `librbx_tool.a` cho `aarch64-apple-ios`, biên dịch Swift/Metal, ký và cài `.ipa` bắt buộc cần macOS + Xcode + tài khoản ký Apple**, và việc kết luận "mượt trên máy cũ" bắt buộc cần thiết bị vật lý.
+Phần Rust host, CLI, test Rust/C và audit IPA đã chạy trên Linux. **Khâu build `librbx_tool.a` release cho `aarch64-apple-ios`, link thử bằng Apple `ld` với `-lc++`, biên dịch cầu nối ObjC, typecheck Swift (target iOS 14.0) và biên dịch shader Metal** đã chạy **PASS** trên GitHub Actions `macos-15` (Xcode 16.4, iPhoneOS SDK 18.5 — [run `48308534679`](https://github.com/jsjsjwieje658-spec/roblox-rust/actions/runs/48308534679)). **Ký và cài `.ipa` vẫn bắt buộc cần macOS + Xcode + tài khoản ký Apple**, và việc kết luận "mượt trên máy cũ" bắt buộc cần thiết bị vật lý.
 
 ## 1. Yêu cầu môi trường trên macOS
 
@@ -29,7 +29,7 @@ IPHONEOS_DEPLOYMENT_TARGET=15.0 ./scripts/build_ios.sh
 Script thực hiện:
 1. Lấy SDK, `clang`, `ar` từ `xcrun --sdk iphoneos` (hoặc `iphonesimulator`).
 2. Đặt `CC_<target>`, `CXX_<target>`, `AR_<target>`, `CFLAGS_<target>`, `CXXFLAGS_<target>` (`-std=c++17` cho Luau vendored) và `CARGO_TARGET_<TARGET>_LINKER`.
-3. Truyền `-arch arm64`, `-isysroot <SDK>`, `-miphoneos-version-min=<ver>` (hoặc `-mios-simulator-version-min` cho Simulator) qua `CARGO_ENCODED_RUSTFLAGS`.
+3. Truyền `-Cembed-bitcode=no` cùng `-arch arm64`, `-isysroot <SDK>`, `-miphoneos-version-min=<ver>` (hoặc `-mios-simulator-version-min` cho Simulator) qua `CARGO_ENCODED_RUSTFLAGS`.
 4. Chạy:
    ```bash
    cargo rustc -p rbx-tool --lib --release \

@@ -14,7 +14,7 @@ Workspace Rust xoay quanh dữ liệu trích từ gói MediaFire / IPA **Roblox 
 - **Roundtrip**: binary **31/31 PASS**, 50.755/50.755 instance khớp cây/lớp/tên, **388.751 thuộc tính** so sánh với **0 lệch giá trị / 0 thiếu**. XML **24 pass / 6 fail / 1 skip**: **0 lệch giá trị**, 6 fail do upstream `rbx_xml` lược **771 thuộc tính** rỗng/mặc định/mới (`Content(None)`, `StarterPlayer.GameSettings*`, ...).
 - **Texture**: **66** KTX1/DDS parse được (55 nén block). Kế hoạch low-spec trên `iPhone8,4` & `iPad5,3`: 26 native PVRTC, 12 ETC1→ETC2, 10 native không nén, 10 giới hạn RGBA, 8 cần transcode ASTC/PVRTC → ước tính **4.234.857 B GPU** thay vì **31.217.736 B RGBA8** (tiết kiệm **26.982.879 B**).
 - **Kiểm thử tự động**: `cargo test --workspace` → **90 passed / 2 ignored / 0 failed** (46 unit + 30 integration + **14 property test / 3.700 ca proptest**); 2 test env-gated trên **IPA thật** và **cây thư mục đã xuất** đều chạy riêng và **PASS**. Thêm `rbx-runtime --no-default-features` (**25 pass**), `clippy --workspace --all-targets -- -D warnings` (**0 warning**), `rustfmt`, **chương trình C11 thật link `librbx_tool.a`**, C11/C++17 header check và 3 test Python cho bộ giải nén `.7z`.
-- **Hướng iOS**: `cargo check -p rbx-runtime --no-default-features --target aarch64-apple-ios` **PASS** không cần SDK. Các crate dùng `cc-rs` (`blake3` C glue, `zstd-sys`, Luau C++ vendored) cần Apple `clang`/`xcrun` qua `scripts/build_ios.sh` trên macOS.
+- **Hướng iOS & CI**: `cargo check -p rbx-runtime --no-default-features --target aarch64-apple-ios` **PASS** không cần SDK. Trên **GitHub Actions** ([run `48308534679`](https://github.com/jsjsjwieje658-spec/roblox-rust/actions/runs/48308534679), `macos-15` arm64 · Xcode 16.4 · iPhoneOS SDK 18.5 · Rust 1.100.1): `scripts/build_ios.sh` đã build **release `librbx_tool.a` cho `aarch64-apple-ios`** (`blake3`, `zstd-sys`, Luau C++ vendored), `llvm-nm` xác nhận **đủ 17 symbol C ABI v1**, **Apple `ld` link thật** probe dylib với `-lc++`, cầu nối ObjC `RbxMetalFormats.m` biên dịch `-Werror` + `test_metal_formats` chạy **PASS**, `swiftc -typecheck -target arm64-apple-ios14.0` cả 3 file Swift **0 warning**, và `metal`/`metallib` biên dịch `LowSpecSprite.metal` **PASS**. Ký `.ipa` và đo trên máy vật lý vẫn cần Mac + tài khoản ký + thiết bị thật.
 
 Chi tiết đầy đủ: [`docs/test-report.md`](docs/test-report.md), [`docs/formats-and-findings.md`](docs/formats-and-findings.md) và log [`reports/verify-all.log`](reports/verify-all.log).
 
@@ -22,6 +22,7 @@ Chi tiết đầy đủ: [`docs/test-report.md`](docs/test-report.md), [`docs/fo
 
 ```text
 roblox-rust/
+├── .github/workflows/ci.yml   # CI: rust-ubuntu + ios-macos (macos-15: staticlib, Apple-ld link, ObjC/Swift/Metal)
 ├── Cargo.toml / rust-toolchain.toml / .cargo/config.toml
 ├── crates/
 │   ├── rbx-ipa/        # ZIP audit, SafeRelPath, plist, Mach-O, classify, KTX1/DDS, export có kiểm băm
@@ -30,11 +31,13 @@ roblox-rust/
 │   └── rbx-tool/       # CLI `rbx-tool`, audit-ipa/audit-place, C ABI v1 (`ffi.rs`)
 ├── ios/
 │   ├── include/rbx_lowspec_core.h
-│   └── LowSpecCore/    # Swift wrapper, Metal texture uploader, MTKView frame loop, MSL mẫu, plist mẫu (scaffold)
+│   └── LowSpecCore/    # Swift wrapper, uploader, frame loop, RbxMetalFormats.{h,m}, MSL & plist mẫu (scaffold)
 ├── scripts/
 │   ├── verify_all.sh          # chạy toàn bộ cổng kiểm thử một lệnh
 │   ├── test_c_abi_host.sh     # C11/C++17 header + build librbx_tool.a host + link & chạy ffi_smoke.c
 │   ├── ffi_smoke.c            # consumer C11 thật của C ABI v1
+│   ├── ios_link_probe.c       # ép Apple ld resolve đủ 17 symbol C ABI v1 trên macOS CI
+│   ├── test_metal_formats.m   # test ánh xạ tên format Rust → MTLPixelFormat trên macOS host
 │   ├── extract_7z_ipa.py      # giải nén .7z → .ipa an toàn (py7zr / 7z) + kiểm SHA-256
 │   ├── test_extract_7z_ipa.py # unit test chống traversal/symlink/quá cap
 │   └── build_ios.sh           # build staticlib arm64 iOS (+ tùy chọn Simulator) trên macOS/Xcode

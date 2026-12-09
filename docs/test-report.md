@@ -21,10 +21,30 @@ Ngày chạy: **2026-12-09** trên sandbox Linux x86_64 (Rust `1.100.1`, MSRV kh
 | Audit IPA thật SE1 / 6s | `rbx-tool audit-ipa <ipa> --machine iPhone8,4 --max-compile 2000 --out-dir reports` | **PASS (~14,5 s)**, ghi đủ 5 file `reports/*.json` |
 | Audit IPA thật iPad Air 2 | `rbx-tool audit-ipa <ipa> --machine iPad5,3 --max-compile 2000` | **PASS (~14 s)** → `reports/devices/audit-summary-ipad-air-2.json` |
 | Chạy toàn bộ một lệnh | `scripts/verify_all.sh` (kèm `RBX_TEST_IPA` & `RBX_TEST_EXPORTED_DIR`) | **`verify_all: PASS` (exit 0) trong 43,3 s** |
+| GitHub Actions — Ubuntu | `.github/workflows/ci.yml` job `rust-ubuntu` ([run `48308534679`](https://github.com/jsjsjwieje658-spec/roblox-rust/actions/runs/48308534679)) | **PASS** (~40 s khi có cache): fmt, clippy `-D warnings`, 90 test + 25 no-default, pure iOS check, C ABI staticlib `ffi_smoke`, 3 test Python, `bash -n` + guard `build_ios.sh` exit 2 |
+| GitHub Actions — macOS arm64 | job `ios-macos` (`macos-15`, Xcode 16.4 `16F6`, iPhoneOS SDK `18.5`, Rust `1.100.1`) cùng run `48308534679` | **PASS** toàn bộ 10 bước (xem mục 1.1 bên dưới), 0 warning |
 
 ### Vì sao `rbx-ipa` / `rbx-place` chưa `cargo check --target aarch64-apple-ios` trên Linux?
 
 `rbx-runtime --no-default-features` thuần Rust nên check iOS thành công không cần SDK. Với `rbx-ipa` và `rbx-place`, build script của `blake3 v1.8.9` gọi `cc-rs` cho phần SIMD C; `rbx-place` còn có `zstd-sys`, và `rbx-tool` biên dịch Luau C++ vendored qua `mlua`. Trên Linux không có Apple toolchain nên `cc-rs` dừng tường minh tại `ToolNotFound: "clang"` / `"xcrun"` (`SDKROOT = None`). `scripts/build_ios.sh` truyền `clang`/`ar` từ `xcrun --sdk iphoneos`, `-isysroot` và `-miphoneos-version-min` cho đúng từng target trên macOS.
+
+### 1.1. Cổng macOS thật trên GitHub Actions (`macos-15`) & lịch sử sửa lỗi CI
+
+Sandbox Linux không có Xcode nên phần Apple được kiểm trên runner `macos-15` (arm64) với **Xcode 16.4 (`16F6`)**, **iPhoneOS SDK `18.5`**, target `arm64-apple-ios14.0`:
+
+1. Apple `clang` / `clang++` C11 & C++17 `-Wall -Wextra -Wpedantic -Werror -fsyntax-only` trên `rbx_lowspec_core.h`: **PASS**.
+2. `./scripts/build_ios.sh` (`CARGO_JOBS=4`, `-Cembed-bitcode=no`, `clang++` từ `xcrun`): build release `librbx_tool.a` cho `aarch64-apple-ios` gồm `blake3`, `zstd-sys`, Luau C++ vendored — **PASS (~1 phút 24 s)**, `lipo -info` xác nhận `arm64`.
+3. Kiểm symbol & link thật: `llvm-nm` (component `llvm-tools` đồng bộ LLVM với rustc) xác nhận **đúng 17 symbol `rbx_*`**; biên dịch `scripts/ios_link_probe.c` rồi link bằng **Apple `ld`** (`clang -arch arm64 -miphoneos-version-min=14.0 -dynamiclib -Wl,-dead_strip ... librbx_tool.a -lc++`) → **PASS**, `otool -L` chỉ phụ thuộc `libc++.1.dylib` và `libSystem.B.dylib`.
+4. Cầu nối định dạng Metal: biên dịch `RbxMetalFormats.m` cho `arm64-apple-ios14.0` với `-Werror` **PASS**; biên dịch & chạy `scripts/test_metal_formats.m` trên macOS host → `test_metal_formats: all Rust->Metal format mappings verified` (PVRTC2/4, ETC2 RGB8/RGB8A1/EAC ±sRGB, 24 biến thể ASTC 12 footprint, không nén, từ chối tên sai/BCn/HDR/ASTC không chuẩn).
+5. `xcrun swiftc -typecheck -swift-version 5 -target arm64-apple-ios14.0` cả `RbxLowSpecCore.swift`, `LowSpecMetalTextureUploader.swift`, `LowSpecFrameLoop.swift` qua `RbxLowSpecC` + `RbxLowSpecMetalBridge`: **PASS (~9 s), 0 warning**.
+6. `xcrun -sdk iphoneos metal -target air64-apple-ios14.0` + `metallib` cho `Shaders/LowSpecSprite.metal`: **PASS (~2 s)**.
+
+Quá trình theo dõi Actions thực tế trước khi xanh ở run `48308534679` (commit `7f30a62`):
+- **Run `48302684576` (`0735d22`)**: Ubuntu PASS; macOS bị hủy ở 0 s vì image `macos-14` đã ngừng hỗ trợ (`The configuration 'macos-14-arm64-us-default' is not supported`). → Đổi sang `macos-15` (GA arm64 theo `actions/runner-images`), chỉ `xcode-select` khi `Xcode.app` tồn tại; nâng `actions/checkout@v6` để hết cảnh báo Node 20.
+- **Run `48303168164` (`302b158`)**: staticlib iOS build PASS; `swiftc` lỗi cú pháp `&& #available(...)` và các case `MTLPixelFormat` chứa acronym/underscore khi Clang import sang Swift; Apple `nm` cũng in `Unknown attribute kind (102)` trên bitcode LLVM 23. → Thêm cầu nối ObjC `RbxMetalFormats.{h,m}` trả `MTLPixelFormat` + `RbxMetalFormatInfo` trực tiếp từ hằng SDK (phủ cả `etc2_rgb8a1[_srgb]`, `etc2_eac_rgba8[_srgb]` và mọi footprint `astc_<W>x<H>_*`), khóa hợp đồng bằng test Rust `emitted_metal_format_names_match_objc_bridge_contract`; sửa `LowSpecFrameLoop` (`import QuartzCore`, đọc lại `QualitySettings` thực sự sau khi kẹp trần qua `rbx_engine_set_quality` cache JSON — có test Rust & `ffi_smoke.c` — giữ trần FPS nhiệt, tính `externalBytes` bằng `UInt64` có chặn biên); thêm `-Cembed-bitcode=no`.
+- **Run `48306173542` (`0cc6939`)**: step `nm` dừng do `bash -e`: `std`/`core`/`compiler_builtins` dựng sẵn trong rustup vẫn mang section `__LLVM` bitcode mới hơn Apple `nm` (LLVM 17) nên `nm` trả mã khác 0 dù vẫn in symbol. → Audit archive bằng `llvm-nm` từ `llvm-tools` và thêm `scripts/ios_link_probe.c` để chứng minh chính **Apple `ld`** link staticlib tốt khi `Enable Bitcode = NO`.
+- **Run `48307906530` (`781f4cb`)**: step symbol + Apple `ld` link PASS; bước host test ObjC lỗi `-Werror` vì SDK macOS 15 / iOS 18 đánh dấu 4 hằng `MTLPixelFormatPVRTC_*` deprecated và `-Wnonnull` khi test truyền `NULL`. → Tách 4 entry PVRTC cần cho A8X/A9 vào bảng riêng với `#pragma clang diagnostic` có phạm vi hẹp + chú thích; khai báo `_Nullable` khớp phòng thủ `NULL`.
+- **Run `48308534679` (`7f30a62`)**: **cả `rust-ubuntu` và `ios-macos` đều `success`**.
 
 ## 2. Phân rã 90 test mặc định + 2 test dữ liệu thật
 
@@ -94,7 +114,6 @@ Ngoài ra còn **1 chương trình C11** (`scripts/ffi_smoke.c`) kiểm tra tr�
 
 ## 6. Những gì bộ test KHÔNG chứng minh được
 
-- Chưa biên dịch/link/ký `.ipa` hoặc chạy Swift/Metal scaffold vì sandbox không có macOS, Xcode, iOS SDK, `codesign`, provisioning profile hay Simulator.
+- CI macOS **đã** biên dịch `librbx_tool.a` (gồm `blake3`, `zstd-sys`, Luau C++ vendored) cho `aarch64-apple-ios`, link probe dylib bằng Apple `ld`, typecheck Swift và biên dịch Metal shader; tuy nhiên **chưa** Archive/ký thành `.ipa` bằng Team/Bundle ID riêng, chưa chạy app trên Simulator hay thiết bị, và chưa chạy blit Metal lúc runtime dưới **Metal API Validation** trên GPU thật (`swiftc -typecheck` chỉ kiểm kiểu, không thực thi `LowSpecFrameLoop`/`LowSpecTextureCache`). Slice Simulator (`BUILD_SIMULATOR=1`) cũng chưa nằm trong CI mặc định.
 - Chưa có số FPS, p95/p99 frame time, mức tiêu thụ năng lượng, nhiệt độ bền (sustained thermal), footprint RAM thật hay Jetsam trên iPhone 6s / SE1 / iPad Air 2 vật lý.
 - Chưa chứng minh tương thích hành vi với renderer, vật lý, replication/server protocol, đăng nhập/IAP, anti-cheat, âm thanh/voice hay DataModel API đầy đủ của Roblox — các hệ thống này không nằm trong dữ liệu IPA dưới dạng mã nguồn.
-- `blake3`, `zstd-sys` và Luau C++ vendored chưa được biên dịch cho `aarch64-apple-ios` trong sandbox này; cần chạy `scripts/build_ios.sh` trên macOS/Xcode.

@@ -6,7 +6,7 @@ c++ (Debian 14.2.0-19) 14.2.0
 
 [PASS] cargo fmt --all -- --check
 [PASS] cargo clippy -j 2 --workspace --all-targets -- -D warnings
-[PASS] cargo test -j 2 --workspace -> 89 passed, 2 ignored (env-gated real data), 0 failed
+[PASS] cargo test -j 2 --workspace -> 90 passed, 2 ignored (env-gated real data), 0 failed
 [PASS] cargo test -j 2 -p rbx-runtime --no-default-features -> 25 passed, 0 failed
 [PASS] scripts/test_c_abi_host.sh (C11 + C++17 header syntax; C11 consumer linked against librbx_tool.a)
 [PASS] python3 -m unittest discover -s scripts -p 'test_*.py' -> 3 passed
@@ -20,3 +20,24 @@ c++ (Debian 14.2.0-19) 14.2.0
   cargo:warning=Compiler family detection failed due to error: ToolNotFound: failed to find tool "clang": No such file or directory (os error 2)
   error occurred in cc-rs: failed to find tool "xcrun": No such file or directory (os error 2)
 warning: blake3@1.8.9: Compiler family detection failed due to error: ToolNotFound: failed to find tool "clang": No such file or directory (os error 2)
+
+[GitHub Actions CI — run 48308534679 @ 7f30a62 — 2026-12-09]
+  https://github.com/jsjsjwieje658-spec/roblox-rust/actions/runs/48308534679
+  [PASS] rust-ubuntu (ubuntu-latest, actions/checkout@v6, stable Rust):
+         fmt, clippy -D warnings, 90 passed / 2 ignored / 0 failed, 25 no-default pass,
+         pure aarch64-apple-ios check, C11/C++17 header + staticlib ffi_smoke PASS,
+         3 Python extractor tests PASS, bash -n + build_ios.sh Linux guard exit 2 PASS (0 annotations).
+  [PASS] ios-macos (macos-15 arm64, Xcode 16.4 build 16F6, iPhoneOS SDK 18.5, rustc 1.100.1):
+         Apple clang C11/C++17 -Werror header check PASS;
+         scripts/build_ios.sh release aarch64-apple-ios staticlib PASS (~1m24s, lipo: arm64);
+         llvm-nm (llvm-tools) verified all 17 rbx_* C ABI v1 symbols;
+         Apple ld -dynamiclib -dead_strip link of scripts/ios_link_probe.c + librbx_tool.a -lc++
+           PASS (otool -L: /usr/lib/libc++.1.dylib, /usr/lib/libSystem.B.dylib only);
+         RbxMetalFormats.m arm64-apple-ios14.0 -Werror PASS + host test_metal_formats PASS;
+         swiftc -typecheck -swift-version 5 -target arm64-apple-ios14.0 (3 Swift files) PASS (0 warnings);
+         metal -target air64-apple-ios14.0 + metallib LowSpecSprite.metal PASS.
+
+[STILL REQUIRES MAC + SIGNING + PHYSICAL DEVICES]
+  - Xcode Archive / codesign .ipa with your own Team & Bundle ID; Simulator slice build;
+    runtime Metal API Validation on real blits; FPS / p95 frame time / phys_footprint / Jetsam /
+    sustained thermal profiling on iPhone 6s / SE1 (A9) and iPad Air 2 (A8X) / iPad mini 4 (A8).
