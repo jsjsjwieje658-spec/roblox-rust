@@ -87,9 +87,10 @@ jobs:
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
 
-      - name: Install Rust (stable + aarch64-apple-ios)
+      - name: Install Rust (stable + aarch64-apple-ios + llvm-tools)
         uses: dtolnay/rust-toolchain@stable
         with:
+          components: llvm-tools
           targets: aarch64-apple-ios
 
       - name: Cargo cache
@@ -107,21 +108,44 @@ jobs:
         env:
           CARGO_JOBS: "4"
 
-      - name: Verify arm64 slice & all exported C ABI v1 symbols
+      - name: Verify arm64 slice, all 17 C ABI symbols & real Apple-ld link
         run: |
-          lipo -info ios/dist/device/lib/librbx_tool.a
-          nm -gU ios/dist/device/lib/librbx_tool.a > "$RUNNER_TEMP/exports.txt"
+          LIB=ios/dist/device/lib/librbx_tool.a
+          lipo -info "$LIB"
+
+          # rustup's prebuilt std/core/compiler_builtins rlibs still carry LLVM-bitcode
+          # sections newer than Xcode 16.4's Apple nm reader (attribute kind 102), which
+          # makes Apple nm exit non-zero on the archive. Use rustc-matched llvm-nm for the
+          # archive symbol audit, then prove Apple `ld` itself links the staticlib below.
+          SYSROOT="$(rustc --print sysroot)"
+          HOST="$(rustc -vV | sed -n 's|^host: ||p')"
+          LLVM_NM="$SYSROOT/lib/rustlib/$HOST/bin/llvm-nm"
+          "$LLVM_NM" --format=posix --extern-only --defined-only "$LIB" \
+            | awk '$2 ~ /^[A-Za-z]$/ && $1 ~ /^_?rbx_[a-z0-9_]+$/ {sub(/^_/, "", $1); print $1}' \
+            | sort -u > "$RUNNER_TEMP/exports.txt"
           for sym in \
             abi_version max_handle_count live_handle_count \
             global_last_error last_error handle_last_json describe_device \
             engine_create engine_destroy engine_set_quality engine_tick texture_plan \
             luau_create luau_destroy luau_run_chunk luau_step luau_reset; do
-            if ! grep -q " _rbx_${sym}$" "$RUNNER_TEMP/exports.txt"; then
-              echo "missing exported symbol: _rbx_${sym}" >&2
+            if ! grep -qx "rbx_${sym}" "$RUNNER_TEMP/exports.txt"; then
+              echo "missing exported symbol: rbx_${sym}" >&2
               exit 1
             fi
           done
-          echo "All 17 C ABI v1 symbols present (no bitcode reader errors above)."
+          test "$(wc -l < "$RUNNER_TEMP/exports.txt" | tr -d ' ')" -eq 17
+          echo "All 17 C ABI v1 symbols present in archive."
+
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=14.0 \
+            -std=c11 -Wall -Wextra -Wpedantic -Werror -I ios/include \
+            -c scripts/ios_link_probe.c -o "$RUNNER_TEMP/ios_link_probe.o"
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=14.0 \
+            -dynamiclib -Wl,-dead_strip \
+            "$RUNNER_TEMP/ios_link_probe.o" "$LIB" -lc++ \
+            -o "$RUNNER_TEMP/libRbxLinkProbe.dylib"
+          xcrun -sdk iphoneos otool -L "$RUNNER_TEMP/libRbxLinkProbe.dylib"
+          nm -gU "$RUNNER_TEMP/libRbxLinkProbe.dylib" | grep -E ' (_rbx_ios_link_probe_count|_rbx_ios_link_probe_table)$'
+          echo "Apple ld linked librbx_tool.a + libc++ for arm64 iOS 14.0 cleanly."
 
       - name: Compile ObjC Metal-format bridge for iOS & run host mapping tests
         run: |

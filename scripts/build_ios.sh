@@ -70,8 +70,11 @@ build_one() {
   export "CFLAGS_${tvar}=-arch $arch -isysroot $sdk_path $min_flag -O2"
   export "CXXFLAGS_${tvar}=-arch $arch -isysroot $sdk_path $min_flag -O2 -std=c++17"
   export "$linker_var=$clang"
-  # Disable embedded LLVM bitcode: Apple removed bitcode (Xcode 14+), and rustc's newer
-  # LLVM bitcode otherwise makes Apple `nm`/`ld` warn "Unknown attribute kind (102)".
+  # Disable embedded LLVM bitcode for locally compiled crates (Apple removed bitcode in
+  # Xcode 14+). Note: rustup's prebuilt std/core rlibs still contain __LLVM bitcode sections;
+  # Apple `ld` ignores them when Enable Bitcode = NO (verified by scripts/ios_link_probe.c
+  # in CI), while older Apple `nm` may print "Unknown attribute kind" — use llvm-nm from
+  # `rustup component add llvm-tools` when auditing the raw .a on macOS.
   CARGO_ENCODED_RUSTFLAGS="$(encode_rustflags \
     "-Cembed-bitcode=no" \
     "-Clink-arg=-arch" "-Clink-arg=$arch" \
