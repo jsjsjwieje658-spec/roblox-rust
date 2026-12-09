@@ -1,0 +1,13 @@
+/target/
+/target-ios/
+/ios/build/
+/ios/dist/
+*.tmp
+.DS_Store
+__pycache__/
+*.pyc
+proptest-regressions/
+# Never commit proprietary IPA files or extracted Roblox assets.
+*.ipa
+*.7z
+/extracted-data/

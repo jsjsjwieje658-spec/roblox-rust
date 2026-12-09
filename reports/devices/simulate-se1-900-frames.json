@@ -1,0 +1,62 @@
+{
+  "device": {
+    "astc_supported": true,
+    "bc_supported": false,
+    "cpu_cores": 2,
+    "etc1_supported": true,
+    "gpu_family": "PowerVR GT7600 (Apple A9)",
+    "id": "iphone_6s",
+    "label": "iPhone 6s / SE (1st gen) — A9, 2 GB",
+    "max_texture_dimension": 4096,
+    "pvrtc_supported": true,
+    "ram_mb": 2048,
+    "recommended_fps": 30,
+    "thermal_derating_permille": 750,
+    "tier": "legacy2_gb"
+  },
+  "final_quality": {
+    "draw_distance_studs": 256,
+    "level": "ultra_low",
+    "max_dynamic_lights": 0,
+    "max_particles": 48,
+    "max_texture_dim": 256,
+    "max_uncompressed_rgba_dim": 64,
+    "mesh_lod_bias": 2,
+    "post_fx": false,
+    "prefer_gpu_compressed_textures": true,
+    "render_scale_permille": 550,
+    "shadow_distance_studs": 0,
+    "shadows": false,
+    "target_fps": 30,
+    "task_drain_budget": 64
+  },
+  "frames_run": 900,
+  "memory_budget": {
+    "critical_instances": 80000,
+    "critical_permille": 880,
+    "instance_pool_bytes": 70464307,
+    "managed_bytes": 469762048,
+    "mesh_bytes": 117440512,
+    "min_good_windows": 45,
+    "recover_instances": 30000,
+    "recover_permille": 550,
+    "script_bytes": 93952409,
+    "texture_bytes": 187904819,
+    "warn_instances": 40000,
+    "warn_permille": 700
+  },
+  "quality_changes": [
+    {
+      "from": "very_low",
+      "reason": "critical memory pressure (1000‰ of managed budget; pools over critical: [])",
+      "sim_time_ns": 33333333,
+      "to": "ultra_low"
+    }
+  ],
+  "requested_pressure": "warn",
+  "sim_time_ns": 29999999700,
+  "tuning": {
+    "degrade_cooldown_frames": 15,
+    "warn_frames_before_drop": 30
+  }
+}

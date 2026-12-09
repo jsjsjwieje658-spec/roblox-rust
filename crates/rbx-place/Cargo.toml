@@ -1,0 +1,28 @@
+[package]
+name = "rbx-place"
+description = "Bounded Roblox place/model decoding, container inspection, and low-spec complexity analysis"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+blake3.workspace = true
+lz4_flex.workspace = true
+zip.workspace = true
+zstd.workspace = true
+rbx_binary.workspace = true
+rbx_dom_weak.workspace = true
+rbx_types.workspace = true
+rbx_xml.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+rbx-ipa = { path = "../rbx-ipa" }
+rbx-runtime = { path = "../rbx-runtime", default-features = false }
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+zip.workspace = true
+zstd.workspace = true

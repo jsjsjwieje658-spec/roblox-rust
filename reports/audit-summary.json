@@ -1,0 +1,258 @@
+{
+  "ipa_path": "/home/user/.cache/rbx-inspect/com.roblox.robloxmobile_v2.748.1526_und3fined.ipa",
+  "ipa_bytes": 113753879,
+  "ipa_blake3": "70afd3babd5fe63e262541a5b39284e90c5ad3f7d49aa2288ffd7619ebd88c29",
+  "app_version": "2.748.1526 (2.748.1526)",
+  "minimum_os_version": "14.0",
+  "device_target": {
+    "id": "iphone_6s",
+    "label": "iPhone 6s / SE (1st gen) — A9, 2 GB",
+    "tier": "legacy2_gb",
+    "ram_mb": 2048,
+    "cpu_cores": 2,
+    "gpu_family": "PowerVR GT7600 (Apple A9)",
+    "pvrtc_supported": true,
+    "etc1_supported": true,
+    "astc_supported": true,
+    "bc_supported": false,
+    "max_texture_dimension": 4096,
+    "recommended_fps": 30,
+    "thermal_derating_permille": 750
+  },
+  "quality": {
+    "level": "very_low",
+    "render_scale_permille": 700,
+    "max_texture_dim": 512,
+    "prefer_gpu_compressed_textures": true,
+    "max_uncompressed_rgba_dim": 128,
+    "shadows": false,
+    "shadow_distance_studs": 0,
+    "post_fx": false,
+    "max_particles": 96,
+    "max_dynamic_lights": 1,
+    "draw_distance_studs": 384,
+    "mesh_lod_bias": 2,
+    "target_fps": 30,
+    "task_drain_budget": 96
+  },
+  "ipa_files": 858,
+  "ipa_uncompressed_bytes": 220337093,
+  "export_plan_files": 710,
+  "export_plan_bytes": 66833661,
+  "excluded_native_code_files": 9,
+  "dry_run_verified_files": 710,
+  "models_total": 31,
+  "models_ok": 31,
+  "model_failures": [],
+  "total_instances": 50755,
+  "total_scripts": 44781,
+  "script_kinds": {
+    "empty": 4,
+    "no_source_property": 44758,
+    "plain_luau": 19
+  },
+  "luau_checked": 19,
+  "luau_compiled_ok": 19,
+  "luau_compile_failed": 0,
+  "binary_roundtrips_passed": 31,
+  "binary_roundtrips_failed": 0,
+  "xml_roundtrips_passed": 24,
+  "xml_roundtrips_failed": 6,
+  "binary_roundtrip_missing_props": 0,
+  "xml_roundtrip_missing_props": 771,
+  "roundtrip_value_mismatches": 0,
+  "scripts_with_source": 23,
+  "scripts_without_source": 44758,
+  "standalone_luau": {
+    "files": 2,
+    "total_bytes": 68551,
+    "compiled_ok": 2,
+    "compile_failed": 0,
+    "files_report": [
+      {
+        "path": "content/avatar/scripts/humanoidAnimateR15_DEPRECATED_20261026.lua",
+        "bytes": 32606,
+        "plain_utf8": true,
+        "compiled": true,
+        "error": null
+      },
+      {
+        "path": "content/avatar/scripts/humanoidAnimateR15.lua",
+        "bytes": 35945,
+        "plain_utf8": true,
+        "compiled": true,
+        "error": null
+      }
+    ]
+  },
+  "content_refs_total": 573,
+  "content_refs_by_status": {
+    "found": 14,
+    "missing_local": 24,
+    "requires_network": 535
+  },
+  "ipa_texture_totals": {
+    "parsed_textures": 66,
+    "block_compressed_textures": 55,
+    "gpu_bytes": 11659677,
+    "rgba8_equivalent_bytes": 70729752,
+    "bytes_saved_vs_rgba8": 59070075
+  },
+  "device_texture_plan": {
+    "textures_planned": 66,
+    "by_route": {
+      "ExpandUncompressedCapped": 10,
+      "NativeCompressed": 26,
+      "NativeEtc2FromEtc1": 12,
+      "NativeUncompressed": 10,
+      "TranscodeToPvrtcOrAstc": 8
+    },
+    "estimated_gpu_bytes": 4234857,
+    "estimated_rgba8_bytes": 31217736,
+    "estimated_bytes_saved": 26982879,
+    "samples": [
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/forcefield_vortex_main.dds",
+        {
+          "source_width": 128,
+          "source_height": 128,
+          "source_mips": 8,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 128,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 87380,
+          "estimated_rgba8_bytes": 87380,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 128 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/sparkles_main.dds",
+        {
+          "source_width": 128,
+          "source_height": 128,
+          "source_mips": 8,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 128,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 87380,
+          "estimated_rgba8_bytes": 87380,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 128 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/common_alpha.dds",
+        {
+          "source_width": 128,
+          "source_height": 32,
+          "source_mips": 1,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 128,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 16384,
+          "estimated_rgba8_bytes": 16384,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 128 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/explosion_color.dds",
+        {
+          "source_width": 128,
+          "source_height": 32,
+          "source_mips": 8,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 128,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 21852,
+          "estimated_rgba8_bytes": 21852,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 128 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/explosion01_core_main.dds",
+        {
+          "source_width": 256,
+          "source_height": 256,
+          "source_mips": 9,
+          "route": "transcode_to_pvrtc_or_astc",
+          "metal_pixel_format": "astc_4x4_ldr",
+          "target_max_dim": 256,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 87408,
+          "estimated_rgba8_bytes": 349524,
+          "bytes_saved_vs_rgba8": 262116,
+          "reason": "iOS GPU lacks BCn and 256 px exceeds uncompressed RGBA cap 128 px; offline transcode to PVRTC/ASTC required"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/fire_sparks_main.dds",
+        {
+          "source_width": 64,
+          "source_height": 64,
+          "source_mips": 7,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 64,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 21844,
+          "estimated_rgba8_bytes": 21844,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 64 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/smoke_main.dds",
+        {
+          "source_width": 128,
+          "source_height": 128,
+          "source_mips": 8,
+          "route": "expand_uncompressed_capped",
+          "metal_pixel_format": "rgba8Unorm",
+          "target_max_dim": 128,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 87380,
+          "estimated_rgba8_bytes": 87380,
+          "bytes_saved_vs_rgba8": 0,
+          "reason": "iOS GPU lacks BCn; mip-drop/downsample to <= 128 px then expand to RGBA8 (offline PVRTC/ASTC transcode preferred)"
+        }
+      ],
+      [
+        "Payload/Roblox.app/Frameworks/RobloxLib.framework/content/textures/particles/explosion01_implosion_main.dds",
+        {
+          "source_width": 256,
+          "source_height": 256,
+          "source_mips": 9,
+          "route": "transcode_to_pvrtc_or_astc",
+          "metal_pixel_format": "astc_4x4_ldr",
+          "target_max_dim": 256,
+          "drop_top_mips": 0,
+          "first_source_mip": 0,
+          "estimated_gpu_bytes": 87408,
+          "estimated_rgba8_bytes": 349524,
+          "bytes_saved_vs_rgba8": 262116,
+          "reason": "iOS GPU lacks BCn and 256 px exceeds uncompressed RGBA cap 128 px; offline transcode to PVRTC/ASTC required"
+        }
+      ]
+    ]
+  },
+  "scope_limitations": [
+    "Assets and serialized DOMs are not Roblox engine source code.",
+    "No renderer, physics solver, replication/RakNet server protocol, auth/IAP, anti-cheat, audio/voice, or UIKit shell parity is proven by this static audit.",
+    "Luau check is compile-only against open-source Luau syntax/bytecode compiler; Roblox CoreScripts depend on proprietary engine globals and FastFlags at runtime.",
+    "IPA linking/signing requires macOS + Xcode + Apple signing assets; older-device FPS/thermals require physical-device profiling."
+  ]
+}

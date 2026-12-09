@@ -1,0 +1,7 @@
+{
+  "dest_root": "/var/tmp/rbx-dry-run-must-not-exist",
+  "dry_run": true,
+  "files_verified": 710,
+  "files_written": 0,
+  "bytes_written": 0
+}

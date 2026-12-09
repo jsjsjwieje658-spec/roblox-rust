@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+jobs:
+  rust-ubuntu:
+    name: Rust (fmt, clippy, tests, pure iOS check, C ABI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable + rustfmt, clippy, aarch64-apple-ios)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-apple-ios
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ubuntu-v1
+
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+
+      - name: clippy (workspace, all targets, deny warnings)
+        run: cargo clippy --locked -j 2 --workspace --all-targets -- -D warnings
+
+      - name: Unit + integration + property tests
+        run: cargo test --locked -j 2 --workspace
+
+      - name: Pure core tests without Luau
+        run: cargo test --locked -j 2 -p rbx-runtime --no-default-features
+
+      - name: Pure-Rust aarch64-apple-ios type check
+        run: RUSTFLAGS="" cargo check --locked -j 2 -p rbx-runtime --no-default-features --target aarch64-apple-ios
+
+      - name: C11/C++17 header check + host staticlib C consumer
+        run: ./scripts/test_c_abi_host.sh
+        env:
+          CARGO_JOBS: "2"
+
+      - name: Safe .7z extractor unit tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Shell syntax & non-macOS guard for build_ios.sh
+        run: |
+          for f in scripts/*.sh; do bash -n "$f"; done
+          set +e
+          ./scripts/build_ios.sh >/tmp/build_ios_linux.log 2>&1
+          rc=$?
+          set -e
+          cat /tmp/build_ios_linux.log
+          test "$rc" -eq 2
+
+  ios-macos:
+    name: iOS arm64 staticlib + Swift/Metal check (macOS)
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & iOS SDK
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install Rust (stable + aarch64-apple-ios)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: macos-ios-v1
+
+      - name: Apple clang C11/C++17 header check
+        run: |
+          xcrun clang -std=c11 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -x c ios/include/rbx_lowspec_core.h
+          xcrun clang++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -x c++ ios/include/rbx_lowspec_core.h
+
+      - name: Build release librbx_tool.a for aarch64-apple-ios
+        run: ./scripts/build_ios.sh
+        env:
+          CARGO_JOBS: "4"
+
+      - name: Verify arm64 slice & exported C ABI v1 symbols
+        run: |
+          lipo -info ios/dist/device/lib/librbx_tool.a
+          nm -gU ios/dist/device/lib/librbx_tool.a | grep -E ' _rbx_(abi_version|engine_create|engine_tick|handle_last_json|live_handle_count|luau_create|luau_run_chunk)$'
+
+      - name: Typecheck Swift host scaffold against iphoneos SDK
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun swiftc -typecheck \
+            -target arm64-apple-ios14.0 \
+            -sdk "$SDK" \
+            -I "$PWD/ios/LowSpecCore" \
+            -Xcc -I"$PWD/ios/include" \
+            ios/LowSpecCore/RbxLowSpecCore.swift \
+            ios/LowSpecCore/LowSpecMetalTextureUploader.swift \
+            ios/LowSpecCore/LowSpecFrameLoop.swift
+
+      - name: Compile clean-room Metal shader for iOS
+        run: |
+          xcrun -sdk iphoneos metal \
+            -target air64-apple-ios14.0 \
+            -c ios/LowSpecCore/Shaders/LowSpecSprite.metal \
+            -o "$RUNNER_TEMP/LowSpecSprite.air"
+          xcrun -sdk iphoneos metallib \
+            "$RUNNER_TEMP/LowSpecSprite.air" \
+            -o "$RUNNER_TEMP/LowSpecSprite.metallib"

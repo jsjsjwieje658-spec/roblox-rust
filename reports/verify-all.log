@@ -1,0 +1,311 @@
+
+[1m==> 1/7 rustfmt[0m
+
+[1m==> 2/7 clippy (workspace, all targets, -D warnings)[0m
+    Finished `dev` profile [unoptimized] target(s) in 0.58s
+
+[1m==> 3/7 workspace unit + integration + property tests[0m
+    Finished `test` profile [unoptimized] target(s) in 0.36s
+     Running unittests src/lib.rs (/var/tmp/rbx-target/debug/build/rbx-ipa/340f0a9a48cfaf00/out/rbx_ipa-340f0a9a48cfaf00)
+
+running 11 tests
+test classify::tests::magic_wins_over_misleading_extension ... ok
+test classify::tests::distinguishes_reusable_vs_engine_bound ... ok
+test macho::tests::parses_arm64_load_commands_and_cryptid ... ok
+test macho::tests::parses_fat_binary_and_rejects_bad_commands ... ok
+test path::tests::accepts_normal_ipa_paths ... ok
+test path::tests::rejects_traversal_and_platform_tricks ... ok
+test macho::tests::every_truncation_is_bounded_error_not_panic ... ok
+test texture::tests::dds_formats_and_caps ... ok
+test texture::tests::etc1_and_astc_block_math ... ok
+test texture::tests::pvrtc_matches_real_ipa_water_normal_budget ... ok
+test plist_info::tests::parses_xml_and_binary_plist ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ipa_tests.rs (/var/tmp/rbx-target/debug/build/rbx-ipa/fe98312e6c551090/out/ipa_tests-fe98312e6c551090)
+
+running 8 tests
+test accepts_repacker_directory_entries_with_regular_mode_but_still_rejects_fifo ... ok
+test detects_declared_compression_bomb_before_inflating ... ok
+test entry_report_serde_roundtrip_keeps_validated_path ... ok
+test enforces_entry_count_and_byte_caps ... ok
+test export_plan_is_data_only_dry_run_safe_and_non_executable ... ok
+test export_refuses_symlinked_ancestor_directories ... ok
+test rejects_unsafe_paths_symlinks_duplicates_and_special_modes ... ok
+test inventory_classifies_and_conserves_totals ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/proptest_ipa.rs (/var/tmp/rbx-target/debug/build/rbx-ipa/d310cccc42ebdd19/out/proptest_ipa-d310cccc42ebdd19)
+
+running 4 tests
+test macho_parser_is_total_on_arbitrary_bytes ... ok
+test classifier_is_deterministic ... ok
+test texture_parser_is_total_and_bounded ... ok
+test safe_path_never_escapes_root ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (/var/tmp/rbx-target/debug/build/rbx-place/1a8b5ad7d9b81b78/out/rbx_place-1a8b5ad7d9b81b78)
+
+running 14 tests
+test asset::tests::resolves_preserved_content_without_traversal ... ok
+test complexity::tests::higher_quality_has_monotonic_budgets ... ok
+test complexity::tests::verdict_ordering_and_zero_budget_lights ... ok
+test container::tests::rejects_bad_headers_lengths_and_sstr_versions ... ok
+test container::tests::scans_sstr_lz4_and_raw_with_exact_counts ... ok
+test bundle::tests::indexes_validated_ipa_and_loads_xml_model_without_native_code ... ok
+test place::tests::limits_and_bad_magic_are_rejected ... ok
+test place::tests::roundtrip_handles_nan_inertia_rotated_cframes_and_same_named_siblings ... ok
+test raw_prop::tests::recovers_inline_and_shared_string_sources_with_paths ... ok
+test raw_prop::tests::rejects_cycles_missing_sstr_and_duplicate_referents ... ok
+test place::tests::binary_and_xml_roundtrips_preserve_structure ... ok
+test script::tests::bytecode_rejected_by_default_policy ... ok
+test script::tests::classifies_text_bytecode_and_empty ... ok
+test texture_plan::tests::pvrtc_etc1_and_dxt_route_correctly_on_iphone_6s ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/place_tests.rs (/var/tmp/rbx-target/debug/build/rbx-place/c0811b3c0d41495e/out/place_tests-c0811b3c0d41495e)
+
+running 5 tests
+test depth_and_instance_caps_reject_pathological_trees ... ok
+test real_exported_tree_loads_models_and_preserves_paths ... ignored, requires RBX_TEST_EXPORTED_DIR pointing at exported RobloxLib.framework
+test real_ipa_models_and_corescripts_are_structurally_audited ... ignored, requires RBX_TEST_IPA pointing at the cached Roblox IPA
+test xml_place_with_local_content_resolves_against_index ... ok
+test full_place_audit_counts_scripts_content_and_low_spec_fit ... ok
+
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/proptest_place.rs (/var/tmp/rbx-target/debug/build/rbx-place/ebf8c946049167ec/out/proptest_place-ebf8c946049167ec)
+
+running 4 tests
+test content_uri_parser_and_local_resolver_never_escape_roots ... ok
+test script_classifier_is_total_and_bytecode_never_plain_text ... ok
+test mutated_container_never_panics ... ok
+test truncated_binary_containers_are_rejected_without_panic ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running unittests src/lib.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/28eb4165b03fe16a/out/rbx_runtime-28eb4165b03fe16a)
+
+running 17 tests
+test clock::tests::invalid_float_inputs_do_not_poison_clock ... ok
+test clock::tests::thirty_hz_steps_and_stall_protection ... ok
+test device::tests::presets_validate ... ok
+test device::tests::machine_identifiers_map_to_expected_tiers ... ok
+test luau::tests::cframe_angles_and_inverse_roundtrip ... ok
+test luau::tests::look_at_uses_negative_z_forward ... ok
+test memory::tests::budget_splits_cover_managed_bytes_and_validate ... ok
+test memory::tests::u64_max_usage_never_overflows ... ok
+test memory::tests::escalates_immediately_and_recovers_without_flapping ... ok
+test quality::tests::monotonic_degrade_and_upgrade_respect_device_ceiling ... ok
+test quality::tests::texture_policy_avoids_rgba_blowup_on_legacy_devices ... ok
+test runtime::tests::end_to_end_tick_is_deterministic_and_phase_ordered ... ok
+test runtime::tests::sustained_critical_pressure_degrades_with_cooldown_not_all_at_once ... ok
+test scheduler::tests::fifo_order_cancel_and_stale_generation_safety ... ok
+test scheduler::tests::live_limit_is_enforced_and_recoverable ... ok
+test scheduler::tests::drain_budget_bounds_respawning_work ... ok
+test scheduler::tests::timed_tasks_wake_in_timestamp_then_insertion_order ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/luau_tests.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/13e0d5bb23855a9d/out/luau_tests-13e0d5bb23855a9d)
+
+running 8 tests
+test log_cap_source_cap_and_syntax_check_do_not_execute ... ok
+test runaway_loop_is_interrupted_and_vm_recovers ... ok
+test runs_roblox_luau_dialect_and_safe_stdlib ... ok
+test sandbox_blocks_dangerous_globals_and_global_mutation ... ok
+test task_cancel_prevents_delayed_callback_and_schedule_is_deterministic ... ok
+test memory_limit_stops_large_allocation_without_killing_process ... ok
+test task_order_and_wait_duration_observable_through_print ... ok
+test vector3_color3_and_cframe_match_roblox_conventions ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/proptest_runtime.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/1dffd52cea82c125/out/proptest_runtime-1dffd52cea82c125)
+
+running 6 tests
+test float_clock_never_panics_on_ieee754_edge_cases ... ok
+test clock_invariants_for_arbitrary_nanoseconds ... ok
+test memory_governor_never_exceeds_critical_or_flaps ... ok
+test quality_transitions_stay_ordered_and_within_device_caps ... ok
+test full_runtime_trace_is_deterministic ... ok
+test scheduler_cancel_and_reuse_never_revives_stale_ids ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/runtime_tests.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/e36201a149a3135e/out/runtime_tests-e36201a149a3135e)
+
+running 4 tests
+test legacy_device_defaults_are_conservative ... ok
+test clock_identity_holds_across_mixed_frame_durations ... ok
+test zero_dt_runs_deferred_but_not_simulation_phases ... ok
+test recovery_restores_quality_only_toward_device_ceiling ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (/var/tmp/rbx-target/debug/build/rbx-tool/a437e93102696c18/out/rbx_tool-a437e93102696c18)
+
+running 3 tests
+test cli::tests::help_version_and_devices_work ... ok
+test ffi::handle_cap_tests::capped_insert_reports_limit_exceeded_and_recovers_after_destroy ... ok
+test audit::tests::compile_census_separates_plain_bytecode_and_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running unittests src/main.rs (/var/tmp/rbx-target/debug/build/rbx-tool/8331154500b279aa/out/rbx_tool-8331154500b279aa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tool_tests.rs (/var/tmp/rbx-target/debug/build/rbx-tool/a994462605381e7d/out/tool_tests-a994462605381e7d)
+
+running 7 tests
+test cli_export_flags_control_shaders_models_and_dry_run_consistently ... ok
+test device_description_and_engine_lifecycle_via_two_call_buffers ... ok
+test ffi_null_and_garbage_inputs_return_status_not_ub ... ok
+test ffi_struct_layout_matches_c_header ... ok
+test cli_export_defaults_to_dry_run_and_luau_run_is_sandboxed ... ok
+test texture_plan_ffi_handles_ktx1_and_rejects_non_textures ... ok
+test luau_ffi_sandbox_budget_and_coroutine_isolation ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests rbx_ipa
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rbx_place
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rbx_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rbx_tool
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+[1m==> 4/7 pure core without Luau (no-default-features)[0m
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/3267bda4357705ff/out/rbx_runtime-3267bda4357705ff)
+
+running 15 tests
+test clock::tests::thirty_hz_steps_and_stall_protection ... ok
+test clock::tests::invalid_float_inputs_do_not_poison_clock ... ok
+test device::tests::presets_validate ... ok
+test memory::tests::budget_splits_cover_managed_bytes_and_validate ... ok
+test device::tests::machine_identifiers_map_to_expected_tiers ... ok
+test memory::tests::escalates_immediately_and_recovers_without_flapping ... ok
+test memory::tests::u64_max_usage_never_overflows ... ok
+test quality::tests::monotonic_degrade_and_upgrade_respect_device_ceiling ... ok
+test quality::tests::texture_policy_avoids_rgba_blowup_on_legacy_devices ... ok
+test runtime::tests::sustained_critical_pressure_degrades_with_cooldown_not_all_at_once ... ok
+test runtime::tests::end_to_end_tick_is_deterministic_and_phase_ordered ... ok
+test scheduler::tests::drain_budget_bounds_respawning_work ... ok
+test scheduler::tests::fifo_order_cancel_and_stale_generation_safety ... ok
+test scheduler::tests::live_limit_is_enforced_and_recoverable ... ok
+test scheduler::tests::timed_tasks_wake_in_timestamp_then_insertion_order ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/luau_tests.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/68d41921ecbdc96b/out/luau_tests-68d41921ecbdc96b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/proptest_runtime.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/5bcd49a417ab0db7/out/proptest_runtime-5bcd49a417ab0db7)
+
+running 6 tests
+test float_clock_never_panics_on_ieee754_edge_cases ... ok
+test clock_invariants_for_arbitrary_nanoseconds ... ok
+test memory_governor_never_exceeds_critical_or_flaps ... ok
+test full_runtime_trace_is_deterministic ... ok
+test quality_transitions_stay_ordered_and_within_device_caps ... ok
+test scheduler_cancel_and_reuse_never_revives_stale_ids ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/runtime_tests.rs (/var/tmp/rbx-target/debug/build/rbx-runtime/57d9541da84b62d7/out/runtime_tests-57d9541da84b62d7)
+
+running 4 tests
+test clock_identity_holds_across_mixed_frame_durations ... ok
+test legacy_device_defaults_are_conservative ... ok
+test zero_dt_runs_deferred_but_not_simulation_phases ... ok
+test recovery_restores_quality_only_toward_device_ceiling ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rbx_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+[1m==> 5/7 C11/C++17 header + real C staticlib smoke test + safe-extractor unit tests[0m
+    Finished `dev` profile [unoptimized] target(s) in 0.31s
+ffi_smoke: ALL C ABI v1 checks passed
+host target: x86_64-unknown-linux-gnu
+test_accepts_normal_ipa_name (test_extract_7z_ipa.SafeExtractionTests.test_accepts_normal_ipa_name) ... ok
+test_rejects_symlink_and_size_cap (test_extract_7z_ipa.SafeExtractionTests.test_rejects_symlink_and_size_cap) ... ok
+test_rejects_traversal_absolute_nested_and_non_ipa (test_extract_7z_ipa.SafeExtractionTests.test_rejects_traversal_absolute_nested_and_non_ipa) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+
+[1m==> 6/7 pure-Rust aarch64-apple-ios type check (no Apple SDK link)[0m
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_core v1.0.230
+   Compiling thiserror v2.0.21
+   Compiling serde v1.0.230
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+    Checking rbx-runtime v0.1.0 (/home/user/roblox-rust/crates/rbx-runtime)
+    Finished `dev` profile [unoptimized] target(s) in 10.53s
+note: rbx-ipa/rbx-place iOS builds need Apple clang + xcrun (blake3 cc glue, zstd-sys;
+      rbx-tool also compiles vendored Luau C++). Run scripts/build_ios.sh on macOS.
+
+[1m==> 7/7 optional real-IPA & preserved-tree verification[0m
+    Finished `test` profile [unoptimized] target(s) in 0.51s
+     Running tests/place_tests.rs (/var/tmp/rbx-target/debug/build/rbx-place/fd27ab19cd8a8aeb/out/place_tests-fd27ab19cd8a8aeb)
+
+running 1 test
+real IPA: 31 models, 2 XML, 50755 instances, 44781 scripts (0 via SSTR)
+test real_ipa_models_and_corescripts_are_structurally_audited ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 4.40s
+
+   Compiling rbx-tool v0.1.0 (/home/user/roblox-rust/crates/rbx-tool)
+    Finished `dev` profile [unoptimized] target(s) in 2.12s
+     Running `/var/tmp/rbx-target/debug/rbx-tool audit-ipa /home/user/.cache/rbx-inspect/com.roblox.robloxmobile_v2.748.1526_und3fined.ipa --machine iPhone8,4 --max-compile 2000 --out-dir reports`
+    Finished `test` profile [unoptimized] target(s) in 0.42s
+     Running tests/place_tests.rs (/var/tmp/rbx-target/debug/build/rbx-place/fd27ab19cd8a8aeb/out/place_tests-fd27ab19cd8a8aeb)
+
+running 1 test
+test real_exported_tree_loads_models_and_preserves_paths ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 4.63s
+
+
+verify_all: PASS

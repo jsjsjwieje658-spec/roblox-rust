@@ -1,0 +1,23 @@
+# Cross-platform Cargo config (safe on both Linux CI and macOS/Xcode hosts).
+#
+# Small-memory CI notes:
+#   * Never point CARGO_TARGET_DIR at a network/FUSE mount; use local disk or /tmp/rbx-target.
+#   * On ~2 GiB RAM hosts without swap, use `CARGO_JOBS=1 CARGO_INCREMENTAL=0`.
+#   * Keep `rbx-tool` `crate-type = ["rlib"]` for host tests; produce archives explicitly via
+#     `cargo rustc -p rbx-tool --lib --release --target aarch64-apple-ios --crate-type staticlib`
+#     (wrapped by `scripts/build_ios.sh` on macOS).
+#
+# iOS cross-compilation (macOS + Xcode):
+#   `scripts/build_ios.sh` exports `CC_aarch64_apple_ios`, `CXX_aarch64_apple_ios`,
+#   `CARGO_TARGET_AARCH64_APPLE_IOS_LINKER`, `IPHONEOS_DEPLOYMENT_TARGET` (default 14.0),
+#   and SDK `-isysroot` flags for vendored Luau C++ (`mlua`) and `zstd-sys`.
+#   Pure-Rust core check (`cargo check -p rbx-runtime --no-default-features --target aarch64-apple-ios`)
+#   needs only `rustup target add aarch64-apple-ios`, no Apple SDK. `rbx-ipa` (`blake3` cc glue),
+#   `rbx-place` (`blake3` + `zstd-sys`), and `rbx-tool` (`mlua` vendored Luau C++) invoke cc-rs
+#   for iOS and therefore require macOS/Xcode (`xcrun`), wired by `scripts/build_ios.sh`.
+
+[build]
+incremental = false
+
+[term]
+color = "auto"

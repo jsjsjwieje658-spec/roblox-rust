@@ -1,0 +1,20 @@
+[package]
+name = "rbx-runtime"
+description = "Deterministic low-spec device budgets, fixed-step clock, cooperative scheduler, and sandboxed Luau runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["luau"]
+luau = ["dep:mlua"]
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+mlua = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true

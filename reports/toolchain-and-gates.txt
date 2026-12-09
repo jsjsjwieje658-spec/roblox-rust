@@ -1,0 +1,22 @@
+Recorded: 2026-12-09 (sandbox Linux x86_64)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+cc (Debian 14.2.0-19) 14.2.0
+c++ (Debian 14.2.0-19) 14.2.0
+
+[PASS] cargo fmt --all -- --check
+[PASS] cargo clippy -j 2 --workspace --all-targets -- -D warnings
+[PASS] cargo test -j 2 --workspace -> 89 passed, 2 ignored (env-gated real data), 0 failed
+[PASS] cargo test -j 2 -p rbx-runtime --no-default-features -> 25 passed, 0 failed
+[PASS] scripts/test_c_abi_host.sh (C11 + C++17 header syntax; C11 consumer linked against librbx_tool.a)
+[PASS] python3 -m unittest discover -s scripts -p 'test_*.py' -> 3 passed
+[PASS] RUSTFLAGS='' cargo check -p rbx-runtime --no-default-features --target aarch64-apple-ios (1.50s, no Apple SDK)
+[PASS] real_ipa ignored test (4.40s) & real_exported_tree ignored test (4.63s)
+[PASS] audit-ipa iPhone8,4 (~14.5s) and iPad5,3 (~14s)
+
+[REQUIRES macOS/Xcode] RUSTFLAGS='' cargo check -p rbx-ipa / -p rbx-place --target aarch64-apple-ios:
+  Detecting "ios" SDK path for iphoneos
+  SDKROOT = None
+  cargo:warning=Compiler family detection failed due to error: ToolNotFound: failed to find tool "clang": No such file or directory (os error 2)
+  error occurred in cc-rs: failed to find tool "xcrun": No such file or directory (os error 2)
+warning: blake3@1.8.9: Compiler family detection failed due to error: ToolNotFound: failed to find tool "clang": No such file or directory (os error 2)

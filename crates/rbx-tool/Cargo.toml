@@ -1,0 +1,31 @@
+[package]
+name = "rbx-tool"
+description = "CLI and C-ABI static library for IPA inventory, place analysis, and low-spec runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+# Host tests build only `rlib` (fast, small). For iOS/macOS archive builds use:
+#   cargo rustc -p rbx-tool --lib --release --target aarch64-apple-ios --crate-type staticlib
+crate-type = ["rlib"]
+
+[[bin]]
+name = "rbx-tool"
+path = "src/main.rs"
+
+[dependencies]
+rbx-ipa = { path = "../rbx-ipa" }
+rbx-place = { path = "../rbx-place" }
+rbx-runtime = { path = "../rbx-runtime", features = ["luau"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rbx_dom_weak.workspace = true
+rbx_types.workspace = true
+rbx_binary.workspace = true
+proptest.workspace = true
+zip.workspace = true
