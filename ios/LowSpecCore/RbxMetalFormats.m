@@ -20,13 +20,22 @@ typedef struct {
 
 // Keep in lockstep with `crates/rbx-place/src/texture_plan.rs`
 // (`emitted_metal_format_names_match_objc_bridge_contract`) and `scripts/test_metal_formats.m`.
-static const FormatEntry kEntries[] = {
-    // PVRTC (RGBA payload also carries PVRTC RGB plans).
+//
+// PVRTC is soft-deprecated starting with the iOS 18 / macOS 15 SDKs in favor of ASTC/ETC2/BC,
+// but A8/A8X/A9 2 GB targets still consume native PVRTC KTX1 blocks directly (4x–8x smaller
+// than RGBA8). Silence only these four intentional legacy constants; keep deprecation
+// warnings as errors everywhere else.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static const FormatEntry kPvrtcEntries[] = {
     {"pvrtcRGBA_2BPP", MTLPixelFormatPVRTC_RGBA_2BPP, RbxMetalFormatFamilyPvrtc2, 8, 8, 4, false},
     {"pvrtcRGBA_2BPP_srgb", MTLPixelFormatPVRTC_RGBA_2BPP_sRGB, RbxMetalFormatFamilyPvrtc2, 8, 8, 4, true},
     {"pvrtcRGBA_4BPP", MTLPixelFormatPVRTC_RGBA_4BPP, RbxMetalFormatFamilyPvrtc4, 8, 4, 4, false},
     {"pvrtcRGBA_4BPP_srgb", MTLPixelFormatPVRTC_RGBA_4BPP_sRGB, RbxMetalFormatFamilyPvrtc4, 8, 4, 4, true},
+};
+#pragma clang diagnostic pop
 
+static const FormatEntry kEntries[] = {
     // ETC1 -> ETC2 bit-compatible blocks & native ETC2 / EAC.
     {"etc2_rgb8", MTLPixelFormatETC2_RGB8, RbxMetalFormatFamilyEtc2, 8, 4, 4, false},
     {"etc2_rgb8_srgb", MTLPixelFormatETC2_RGB8_sRGB, RbxMetalFormatFamilyEtc2, 8, 4, 4, true},
@@ -75,16 +84,25 @@ bool RbxResolveMetalFormatInfo(NSString *name, RbxMetalFormatInfo *out_info) {
     if (utf8 == NULL) {
         return false;
     }
-    const size_t count = sizeof(kEntries) / sizeof(kEntries[0]);
-    for (size_t i = 0; i < count; i++) {
-        if (strcmp(utf8, kEntries[i].name) == 0) {
-            out_info->pixel_format = kEntries[i].format;
-            out_info->family = kEntries[i].family;
-            out_info->bytes_per_block = kEntries[i].bytes_per_block;
-            out_info->block_width = kEntries[i].block_w;
-            out_info->block_height = kEntries[i].block_h;
-            out_info->is_srgb = kEntries[i].srgb ? 1 : 0;
-            return true;
+    static const struct {
+        const FormatEntry *entries;
+        size_t count;
+    } kTables[] = {
+        {kPvrtcEntries, sizeof(kPvrtcEntries) / sizeof(kPvrtcEntries[0])},
+        {kEntries, sizeof(kEntries) / sizeof(kEntries[0])},
+    };
+    for (size_t t = 0; t < sizeof(kTables) / sizeof(kTables[0]); t++) {
+        for (size_t i = 0; i < kTables[t].count; i++) {
+            const FormatEntry *e = &kTables[t].entries[i];
+            if (strcmp(utf8, e->name) == 0) {
+                out_info->pixel_format = e->format;
+                out_info->family = e->family;
+                out_info->bytes_per_block = e->bytes_per_block;
+                out_info->block_width = e->block_w;
+                out_info->block_height = e->block_h;
+                out_info->is_srgb = e->srgb ? 1 : 0;
+                return true;
+            }
         }
     }
     return false;

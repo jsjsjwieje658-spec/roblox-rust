@@ -44,13 +44,14 @@ typedef struct {
 /// Resolves a `TextureUploadPlan.metal_pixel_format` string emitted by `rbx-place`.
 /// Returns `false` (leaving `*out_info` zeroed) for unknown names — callers must fail
 /// closed rather than falling back to full-size RGBA8 on 2 GB devices.
-FOUNDATION_EXPORT bool RbxResolveMetalFormatInfo(NSString *name, RbxMetalFormatInfo *out_info);
+FOUNDATION_EXPORT bool RbxResolveMetalFormatInfo(NSString *name,
+                                                 RbxMetalFormatInfo *_Nullable out_info);
 
 /// Hardware capability gate:
 ///   - uncompressed: any MTLDevice;
 ///   - PVRTC: cumulative Apple GPU family 1+ (A7+ / Apple silicon);
 ///   - ETC2 / EAC / ASTC LDR: cumulative Apple GPU family 2+ (A8 / A8X / A9 and newer).
 FOUNDATION_EXPORT bool RbxDeviceSupportsMetalFormat(id<MTLDevice> _Nullable device,
-                                                    const RbxMetalFormatInfo *info);
+                                                    const RbxMetalFormatInfo *_Nullable info);
 
 NS_ASSUME_NONNULL_END
