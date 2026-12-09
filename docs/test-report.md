@@ -10,7 +10,7 @@ Ngày chạy: **2026-12-09** trên sandbox Linux x86_64 (Rust `1.100.1`, MSRV kh
 |---|---|---|
 | Định dạng | `cargo fmt --all -- --check` | **PASS** |
 | Lint nghiêm ngặt | `cargo clippy -j 2 --workspace --all-targets -- -D warnings` | **PASS (0 warning)** |
-| Unit + integration + property mặc định | `cargo test -j 2 --workspace` | **89 passed / 2 ignored / 0 failed** (~34 s kể cả clean build trên ext4; chạy lại nóng ~1–2 s) |
+| Unit + integration + property mặc định | `cargo test -j 2 --workspace` | **90 passed / 2 ignored / 0 failed** (~34 s kể cả clean build trên ext4; chạy lại nóng ~1–2 s) |
 | Lõi thuần Rust không Luau | `cargo test -j 2 -p rbx-runtime --no-default-features` | **25 passed / 0 failed** |
 | Header C/C++ độc lập | `cc -std=c11` & `c++ -std=c++17` `-Wall -Wextra -Wpedantic -Werror -fsyntax-only` | **PASS cả C11 & C++17** |
 | Consumer C thật ↔ staticlib | `scripts/test_c_abi_host.sh`: `cargo rustc -p rbx-tool --lib --crate-type staticlib` + `cc ... scripts/ffi_smoke.c librbx_tool.a -lstdc++ ...` | **`ffi_smoke: ALL C ABI v1 checks passed`** |
@@ -26,15 +26,15 @@ Ngày chạy: **2026-12-09** trên sandbox Linux x86_64 (Rust `1.100.1`, MSRV kh
 
 `rbx-runtime --no-default-features` thuần Rust nên check iOS thành công không cần SDK. Với `rbx-ipa` và `rbx-place`, build script của `blake3 v1.8.9` gọi `cc-rs` cho phần SIMD C; `rbx-place` còn có `zstd-sys`, và `rbx-tool` biên dịch Luau C++ vendored qua `mlua`. Trên Linux không có Apple toolchain nên `cc-rs` dừng tường minh tại `ToolNotFound: "clang"` / `"xcrun"` (`SDKROOT = None`). `scripts/build_ios.sh` truyền `clang`/`ar` từ `xcrun --sdk iphoneos`, `-isysroot` và `-miphoneos-version-min` cho đúng từng target trên macOS.
 
-## 2. Phân rã 89 test mặc định + 2 test dữ liệu thật
+## 2. Phân rã 90 test mặc định + 2 test dữ liệu thật
 
 | Crate | Unit (`src/`) | Integration (`tests/`) | Property (`proptest`) | Tổng mặc định | Env-gated (`#[ignore]`, đã chạy riêng & PASS) |
 |---|---:|---:|---:|---:|---:|
 | `rbx-ipa` | 11 | 8 (`ipa_tests`) | 4 × 300 ca = 1.200 ca | 23 | — |
-| `rbx-place` | 14 | 3 (`place_tests`) | 4 × 250 ca = 1.000 ca | 21 | `real_ipa`, `real_exported_tree` |
+| `rbx-place` | 15 | 3 (`place_tests`) | 4 × 250 ca = 1.000 ca | 22 | `real_ipa`, `real_exported_tree` |
 | `rbx-runtime` | 17 | 8 (`luau_tests`) + 4 (`runtime_tests`) | 6 × 250 ca = 1.500 ca | 35 | — |
 | `rbx-tool` | 3 (gồm trần bảng handle) | 7 (`tool_tests`) | — | 10 | — |
-| **Tổng** | **45** | **30** | **14 property / 3.700 ca sinh ngẫu nhiên có seed** | **89** | **2** |
+| **Tổng** | **46** | **30** | **14 property / 3.700 ca sinh ngẫu nhiên có seed** | **90** | **2** |
 
 Ngoài ra còn **1 chương trình C11** (`scripts/ffi_smoke.c`) kiểm tra trực tiếp qua linker C và **3 test Python** cho `extract_7z_ipa.py`.
 

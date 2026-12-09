@@ -377,4 +377,115 @@ mod tests {
         );
         assert_eq!(dxt_large.route, GpuRoute::TranscodeToPvrtcOrAstc);
     }
+
+    #[test]
+    fn emitted_metal_format_names_match_objc_bridge_contract() {
+        use rbx_runtime::QualityLevel;
+        use std::collections::BTreeSet;
+
+        const ASTC_FOOTPRINTS: [(u8, u8); 12] = [
+            (4, 4),
+            (5, 4),
+            (5, 5),
+            (6, 5),
+            (6, 6),
+            (8, 5),
+            (8, 6),
+            (8, 8),
+            (10, 5),
+            (10, 6),
+            (10, 8),
+            (10, 10),
+        ];
+
+        let mut expected: BTreeSet<String> = [
+            "pvrtcRGBA_2BPP",
+            "pvrtcRGBA_4BPP",
+            "etc2_rgb8",
+            "etc2_rgb8_srgb",
+            "etc2_rgb8a1",
+            "etc2_rgb8a1_srgb",
+            "etc2_eac_rgba8",
+            "etc2_eac_rgba8_srgb",
+            "r8Unorm",
+            "rg8Unorm",
+            "r16Unorm",
+            "rgba8Unorm",
+            "rgba8Unorm_srgb",
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        for (w, h) in ASTC_FOOTPRINTS {
+            expected.insert(format!("astc_{w}x{h}_ldr"));
+            expected.insert(format!("astc_{w}x{h}_srgb"));
+        }
+
+        let mut formats = vec![
+            PixelFormat::Pvrtc4Rgb,
+            PixelFormat::Pvrtc2Rgb,
+            PixelFormat::Pvrtc4Rgba,
+            PixelFormat::Pvrtc2Rgba,
+            PixelFormat::Etc1Rgb8,
+            PixelFormat::Bc4,
+            PixelFormat::Bc5,
+            PixelFormat::R8,
+            PixelFormat::Rg8,
+            PixelFormat::Rgb8,
+            PixelFormat::Rgb565OrR16,
+        ];
+        for srgb in [false, true] {
+            formats.extend([
+                PixelFormat::Etc2Rgb8 { srgb },
+                PixelFormat::Etc2Rgba8Punchthrough { srgb },
+                PixelFormat::Etc2Rgba8 { srgb },
+                PixelFormat::Bc1 { srgb },
+                PixelFormat::Bc2 { srgb },
+                PixelFormat::Bc3 { srgb },
+                PixelFormat::Bc7 { srgb },
+                PixelFormat::Rgba8 { srgb },
+            ]);
+            for (block_w, block_h) in ASTC_FOOTPRINTS {
+                formats.push(PixelFormat::Astc {
+                    block_w,
+                    block_h,
+                    srgb,
+                });
+            }
+        }
+
+        // Cover Legacy2Gb + Modern devices, every quality level, capped & transcode sizes,
+        // with and without a mip chain.
+        let devices = [
+            DeviceProfile::iphone_6s(),
+            DeviceProfile::ipad_air_2(),
+            DeviceProfile::modern_ios(),
+        ];
+        let mut seen = BTreeSet::new();
+        for dev in &devices {
+            for level in QualityLevel::ALL {
+                let q = QualitySettings::at_level(level, dev);
+                for fmt in &formats {
+                    for (dim, mips) in [(16u32, 1u32), (64, 7), (256, 9), (1024, 1), (1024, 11)] {
+                        let p = plan_texture_upload(&tex(fmt.clone(), dim, dim, mips), dev, &q);
+                        match p.metal_pixel_format {
+                            Some(name) => {
+                                assert_ne!(p.route, GpuRoute::RejectTooLargeUncompressed);
+                                assert!(
+                                    expected.contains(&name),
+                                    "name {name:?} ({fmt:?}, {dim}px) missing from RbxMetalFormats.m"
+                                );
+                                seen.insert(name);
+                            }
+                            None => assert_eq!(p.route, GpuRoute::RejectTooLargeUncompressed),
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            seen, expected,
+            "every bridge-supported Rust format name must be exercised"
+        );
+    }
 }

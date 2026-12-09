@@ -2,3 +2,8 @@ module RbxLowSpecC {
     header "../include/rbx_lowspec_core.h"
     export *
 }
+
+module RbxLowSpecMetalBridge {
+    header "RbxMetalFormats.h"
+    export *
+}

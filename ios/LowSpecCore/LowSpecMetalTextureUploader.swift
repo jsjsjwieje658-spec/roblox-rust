@@ -7,6 +7,7 @@
 
 import Foundation
 import Metal
+import RbxLowSpecMetalBridge
 
 public enum TextureUploadError: Error, CustomStringConvertible {
     case unsupportedRoute(String, String)
@@ -112,71 +113,52 @@ public final class LowSpecTextureCache {
         return (faces, out)
     }
 
-    private func metalFormat(_ name: String) throws -> MTLPixelFormat {
-        let fmt: MTLPixelFormat
-        switch name {
-        case "pvrtcRGBA_2BPP": fmt = .pvrtcRGBA_2BPP
-        case "pvrtcRGBA_4BPP": fmt = .pvrtcRGBA_4BPP
-        case "etc2_rgb8": fmt = .etc2RGB8
-        case "etc2_rgb8_srgb": fmt = .etc2RGB8_sRGB
-        case "eac_rgba8": fmt = .eacRGBA8
-        case "astc_4x4_ldr": fmt = .astc4x4LDR
-        case "astc_4x4_srgb": fmt = .astc4x4_sRGB
-        case "rgba8Unorm": fmt = .rgba8Unorm
-        case "rgba8Unorm_srgb": fmt = .rgba8Unorm_sRGB
-        case "bgra8Unorm": fmt = .bgra8Unorm
-        case "r8Unorm": fmt = .r8Unorm
-        case "rg8Unorm": fmt = .rg8Unorm
-        case "r16Unorm": fmt = .r16Unorm
-        default: throw TextureUploadError.unsupportedPixelFormat(name)
+    /// Resolves plan format names + checks GPU family support via `RbxMetalFormats.m`
+    /// (compile-checked against `<Metal/MTLPixelFormat.h>`, independent of Swift enum renames).
+    private func resolveFormat(_ name: String) throws -> RbxMetalFormatInfo {
+        var info = RbxMetalFormatInfo()
+        guard RbxResolveMetalFormatInfo(name, &info), info.pixel_format != .invalid else {
+            throw TextureUploadError.unsupportedPixelFormat(name)
         }
-        let nameIsAstc = name.hasPrefix("astc_")
-        let nameIsPvrtc = name.hasPrefix("pvrtc")
-        let nameIsEtc = name.hasPrefix("etc2_") || name.hasPrefix("eac_")
-        if nameIsAstc && #available(iOS 13.0, *) {
-            guard device.supportsFamily(.apple2) else {
-                throw TextureUploadError.hardwareFormatUnsupported(name)
-            }
+        guard RbxDeviceSupportsMetalFormat(device, &info) else {
+            throw TextureUploadError.hardwareFormatUnsupported(name)
         }
-        if (nameIsPvrtc || nameIsEtc) && #available(iOS 13.0, *) {
-            // Apple-family GPUs expose PVRTC/ETC2; Mac Catalyst / non-Apple families may not.
-            if !device.supportsFamily(.apple1) && !device.supportsFamily(.apple2) &&
-                !device.supportsFamily(.apple3) && !device.supportsFamily(.apple4) &&
-                !device.supportsFamily(.apple5) && !device.supportsFamily(.apple6) &&
-                !device.supportsFamily(.apple7) {
-                throw TextureUploadError.hardwareFormatUnsupported(name)
-            }
-        }
-        return fmt
+        return info
     }
 
-    private func blockGeometry(fmt: MTLPixelFormat, width: Int, height: Int) -> (rowBytes: Int, rows: Int, w: Int, h: Int) {
-        switch fmt {
-        case .pvrtcRGBA_2BPP:
-            let bw = max((width + 7) / 8, 2)
-            let bh = max((height + 3) / 4, 2)
-            return (bw * 8, bh, bw * 8, bh * 4)
-        case .pvrtcRGBA_4BPP:
-            let bw = max((width + 3) / 4, 2)
-            let bh = max((height + 3) / 4, 2)
-            return (bw * 8, bh, bw * 4, bh * 4)
-        case .etc2RGB8, .etc2RGB8_sRGB:
-            let bw = (width + 3) / 4, bh = (height + 3) / 4
-            return (bw * 8, bh, bw * 4, bh * 4)
-        case .eacRGBA8:
-            let bw = (width + 3) / 4, bh = (height + 3) / 4
-            return (bw * 16, bh, bw * 4, bh * 4)
-        case .astc4x4LDR, .astc4x4_sRGB:
-            let bw = (width + 3) / 4, bh = (height + 3) / 4
-            return (bw * 16, bh, bw * 4, bh * 4)
-        case .r8Unorm:
-            return (width, height, width, height)
-        case .rg8Unorm:
-            return (width * 2, height, width, height)
-        case .r16Unorm:
-            return (width * 2, height, width, height)
-        default:
-            return (width * 4, height, width, height)
+    private struct BlockGeometry {
+        let rowBytes: Int
+        let rows: Int
+        let isCompressed: Bool
+    }
+
+    private static func ceilDiv(_ value: Int, _ divisor: Int) -> Int {
+        (value + divisor - 1) / divisor
+    }
+
+    private func blockGeometry(
+        info: RbxMetalFormatInfo,
+        width: Int,
+        height: Int
+    ) throws -> BlockGeometry {
+        let blockBytes = Int(info.bytes_per_block)
+        let blockW = max(Int(info.block_width), 1)
+        let blockH = max(Int(info.block_height), 1)
+        guard blockBytes > 0 else { throw TextureUploadError.unsupportedPixelFormat("zero block size") }
+        switch info.family {
+        case .uncompressed:
+            return BlockGeometry(rowBytes: width * blockBytes, rows: height, isCompressed: false)
+        case .pvrtc2, .pvrtc4:
+            // IMG PVRTC requires at least a 2x2 block span (16x8 texels @2bpp, 8x8 @4bpp).
+            let cols = max(Self.ceilDiv(width, blockW), 2)
+            let rows = max(Self.ceilDiv(height, blockH), 2)
+            return BlockGeometry(rowBytes: cols * blockBytes, rows: rows, isCompressed: true)
+        case .etc2, .eacRgba8, .astc:
+            let cols = Self.ceilDiv(width, blockW)
+            let rows = Self.ceilDiv(height, blockH)
+            return BlockGeometry(rowBytes: cols * blockBytes, rows: rows, isCompressed: true)
+        @unknown default:
+            throw TextureUploadError.unsupportedPixelFormat("unknown RbxMetalFormatFamily \(info.family.rawValue)")
         }
     }
 
@@ -184,13 +166,15 @@ public final class LowSpecTextureCache {
         guard incoming <= poolLimitBytes else {
             throw TextureUploadError.poolLimitExceeded(needed: incoming, limit: poolLimitBytes)
         }
-        while residentBytes + incoming > poolLimitBytes {
+        // Subtraction form avoids UInt64 addition overflow (incoming <= poolLimitBytes above).
+        while residentBytes > poolLimitBytes - incoming {
             guard let victim = entries.min(by: { $0.value.lastUsedFrame < $1.value.lastUsedFrame }) else {
+                let (needed, overflow) = residentBytes.addingReportingOverflow(incoming)
                 throw TextureUploadError.poolLimitExceeded(
-                    needed: residentBytes + incoming, limit: poolLimitBytes
+                    needed: overflow ? .max : needed, limit: poolLimitBytes
                 )
             }
-            residentBytes -= victim.value.bytes
+            residentBytes -= min(residentBytes, victim.value.bytes)
             entries.removeValue(forKey: victim.key)
         }
     }
@@ -218,8 +202,17 @@ public final class LowSpecTextureCache {
         guard let fmtName = plan.metal_pixel_format else {
             throw TextureUploadError.unsupportedRoute(plan.route, plan.reason)
         }
-        let fmt = try metalFormat(fmtName)
+        let fmtInfo = try resolveFormat(fmtName)
         let drop = max(Int(plan.drop_top_mips), Int(plan.first_source_mip))
+        let baseW = max(Int(plan.source_width) >> drop, 1)
+        let baseH = max(Int(plan.source_height) >> drop, 1)
+        if fmtInfo.family == .pvrtc2 || fmtInfo.family == .pvrtc4 {
+            // Fail fast before allocating staging buffers: iOS PVRTC is square POT only.
+            let isPOT = (baseW & (baseW - 1)) == 0
+            guard baseW == baseH, isPOT else {
+                throw TextureUploadError.malformedKtx("iOS PVRTC requires square power-of-two base level")
+            }
+        }
 
         let faces: Int
         let mips: [[Data]]
@@ -238,32 +231,25 @@ public final class LowSpecTextureCache {
             mips = parsed.mips
         }
 
-        var w = max(Int(plan.source_width) >> drop, 1)
-        var h = max(Int(plan.source_height) >> drop, 1)
+        var w = baseW
+        var h = baseH
         var totalUploadBytes = 0
-        var staging: [(buffer: MTLBuffer, slices: [(offset: Int, rowBytes: Int, sliceBytes: Int, w: Int, h: Int, pw: Int, ph: Int)])] = []
+        var staging: [(buffer: MTLBuffer, slices: [(offset: Int, rowBytes: Int, sliceBytes: Int, w: Int, h: Int)])] = []
 
         for levelMips in mips {
-            var levelOffsets: [(offset: Int, rowBytes: Int, sliceBytes: Int, w: Int, h: Int, pw: Int, ph: Int)] = []
+            let g = try blockGeometry(info: fmtInfo, width: w, height: h)
+            var levelOffsets: [(offset: Int, rowBytes: Int, sliceBytes: Int, w: Int, h: Int)] = []
             var running = 0
             for face in levelMips {
-                let g = blockGeometry(fmt: fmt, width: w, height: h)
                 // Apple Metal buffer->texture blits require 256-byte row alignment for
                 // uncompressed rows and block-multiple rows for compressed formats.
-                let isCompressed: Bool
-                switch fmt {
-                case .r8Unorm, .rg8Unorm, .r16Unorm, .rgba8Unorm, .rgba8Unorm_sRGB, .bgra8Unorm:
-                    isCompressed = false
-                default:
-                    isCompressed = true
-                }
-                let alignedRow = isCompressed ? g.rowBytes : ((g.rowBytes + 255) & ~255)
+                let alignedRow = g.isCompressed ? g.rowBytes : ((g.rowBytes + 255) & ~255)
                 let sliceBytes = alignedRow * g.rows
                 guard face.count >= g.rowBytes * g.rows else {
                     throw TextureUploadError.malformedKtx("mip smaller than block geometry")
                 }
                 running = (running + 63) & ~63
-                levelOffsets.append((running, alignedRow, sliceBytes, w, h, g.w, g.h))
+                levelOffsets.append((running, alignedRow, sliceBytes, w, h))
                 running += sliceBytes
             }
             guard let buf = device.makeBuffer(length: max(running, 1), options: .storageModeShared) else {
@@ -272,14 +258,13 @@ public final class LowSpecTextureCache {
             let dst = buf.contents()
             for (faceIdx, off) in levelOffsets.enumerated() {
                 let src = levelMips[faceIdx]
-                let rawRow = blockGeometry(fmt: fmt, width: off.w, height: off.h).rowBytes
                 src.withUnsafeBytes { raw in
                     guard let base = raw.baseAddress else { return }
-                    for row in 0..<(off.sliceBytes / off.rowBytes) {
+                    for row in 0..<g.rows {
                         memcpy(
                             dst.advanced(by: off.offset + row * off.rowBytes),
-                            base.advanced(by: row * rawRow),
-                            rawRow
+                            base.advanced(by: row * g.rowBytes),
+                            g.rowBytes
                         )
                     }
                 }
@@ -290,22 +275,14 @@ public final class LowSpecTextureCache {
             h = max(h / 2, 1)
         }
 
-        if (fmt == .pvrtcRGBA_2BPP || fmt == .pvrtcRGBA_4BPP) {
-            let baseW = max(Int(plan.source_width) >> drop, 1)
-            let baseH = max(Int(plan.source_height) >> drop, 1)
-            let isPOT = baseW > 0 && (baseW & (baseW - 1)) == 0
-            guard baseW == baseH && isPOT else {
-                throw TextureUploadError.malformedKtx("iOS PVRTC requires square power-of-two base level")
-            }
-        }
         let gpuBytes = plan.estimated_gpu_bytes ?? UInt64(totalUploadBytes)
         try evictIfNeeded(incoming: gpuBytes)
 
         let desc = MTLTextureDescriptor()
         desc.textureType = faces == 6 ? .typeCube : .type2D
-        desc.pixelFormat = fmt
-        desc.width = max(Int(plan.source_width) >> drop, 1)
-        desc.height = max(Int(plan.source_height) >> drop, 1)
+        desc.pixelFormat = fmtInfo.pixel_format
+        desc.width = baseW
+        desc.height = baseH
         desc.mipmapLevelCount = staging.count
         desc.arrayLength = 1
         desc.usage = .shaderRead

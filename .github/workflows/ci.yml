@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust (stable + rustfmt, clippy, aarch64-apple-ios)
         uses: dtolnay/rust-toolchain@stable
@@ -77,7 +77,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Show Xcode & iOS SDK
         run: |
@@ -107,15 +107,38 @@ jobs:
         env:
           CARGO_JOBS: "4"
 
-      - name: Verify arm64 slice & exported C ABI v1 symbols
+      - name: Verify arm64 slice & all exported C ABI v1 symbols
         run: |
           lipo -info ios/dist/device/lib/librbx_tool.a
-          nm -gU ios/dist/device/lib/librbx_tool.a | grep -E ' _rbx_(abi_version|engine_create|engine_tick|handle_last_json|live_handle_count|luau_create|luau_run_chunk)$'
+          nm -gU ios/dist/device/lib/librbx_tool.a > "$RUNNER_TEMP/exports.txt"
+          for sym in \
+            abi_version max_handle_count live_handle_count \
+            global_last_error last_error handle_last_json describe_device \
+            engine_create engine_destroy engine_set_quality engine_tick texture_plan \
+            luau_create luau_destroy luau_run_chunk luau_step luau_reset; do
+            if ! grep -q " _rbx_${sym}$" "$RUNNER_TEMP/exports.txt"; then
+              echo "missing exported symbol: _rbx_${sym}" >&2
+              exit 1
+            fi
+          done
+          echo "All 17 C ABI v1 symbols present (no bitcode reader errors above)."
+
+      - name: Compile ObjC Metal-format bridge for iOS & run host mapping tests
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun clang -fobjc-arc -target arm64-apple-ios14.0 -isysroot "$SDK" \
+            -Wall -Wextra -Wpedantic -Werror \
+            -c ios/LowSpecCore/RbxMetalFormats.m -o "$RUNNER_TEMP/RbxMetalFormats.o"
+          xcrun clang -fobjc-arc -Wall -Wextra -Werror -I ios/LowSpecCore \
+            ios/LowSpecCore/RbxMetalFormats.m scripts/test_metal_formats.m \
+            -framework Foundation -framework Metal -o "$RUNNER_TEMP/test_metal_formats"
+          "$RUNNER_TEMP/test_metal_formats"
 
       - name: Typecheck Swift host scaffold against iphoneos SDK
         run: |
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
           xcrun swiftc -typecheck \
+            -swift-version 5 \
             -target arm64-apple-ios14.0 \
             -sdk "$SDK" \
             -I "$PWD/ios/LowSpecCore" \

@@ -333,7 +333,8 @@ pub unsafe extern "C" fn rbx_last_error(
     })
 }
 
-/// Idempotently read the most recent `rbx_engine_tick` / `rbx_luau_run_chunk` / `rbx_luau_step`
+/// Idempotently read the most recent `rbx_engine_tick` / `rbx_engine_set_quality` /
+/// `rbx_luau_run_chunk` / `rbx_luau_step`
 /// JSON cached on `handle`. Call this after `BufferTooSmall` (or after a NULL-buffer size probe)
 /// so a retry never advances the clock or re-runs a chunk.
 ///
@@ -519,17 +520,37 @@ pub unsafe extern "C" fn rbx_engine_tick(
 pub extern "C" fn rbx_engine_set_quality(handle: u64, level: u8) -> RbxStatus {
     guard(|| {
         if level > 4 {
+            set_global_error("quality level must be in 0..=4".to_owned());
             return RbxStatus::InvalidArgument;
         }
         let Ok(mut m) = registry().map.lock() else {
             return RbxStatus::RuntimeError;
         };
-        let Some(Entry::Engine { rt, last_error, .. }) = m.get_mut(&handle) else {
+        let Some(Entry::Engine {
+            rt,
+            last_error,
+            last_json,
+        }) = m.get_mut(&handle)
+        else {
             return RbxStatus::InvalidHandle;
         };
         rt.set_quality_level(QualityLevel::from_rank(level));
-        *last_error = None;
-        RbxStatus::Ok
+        // Cache the exact settings now active so hosts enforcing their own thermal/memory
+        // ceiling can read back `QualitySettings` via `rbx_handle_last_json` without guessing.
+        let mut needed = 0usize;
+        let st = write_json_cached(
+            rt.quality(),
+            last_json,
+            std::ptr::null_mut(),
+            0,
+            &mut needed,
+        );
+        if st == RbxStatus::Ok {
+            *last_error = None;
+        } else {
+            *last_error = Some("failed to cache QualitySettings JSON".to_owned());
+        }
+        st
     })
 }
 

@@ -69,9 +69,9 @@ Trong Xcode app target:
 2. **Link Binary With Libraries**: thêm `ios/dist/device/lib/librbx_tool.a` (hoặc xcframework/fat sim tương ứng).
 3. **Other Linker Flags**: `-lc++` (Luau vendored là C++17; trên Apple dùng `libc++`), cùng `Metal`, `MetalKit`, `UIKit`, `Foundation`.
 4. **Library Search Paths**: `$(PROJECT_DIR)/../ios/dist/device/lib` cho cấu hình thiết bị (và `simulator/lib` cho Simulator nếu build `BUILD_SIMULATOR=1`).
-5. **Import Paths (Swift)**: trỏ tới thư mục chứa `module.modulemap` (`ios/LowSpecCore`) để `import RbxLowSpecC`, hoặc dùng Objective-C Bridging Header `#include "rbx_lowspec_core.h"`.
-6. Thêm `RbxLowSpecCore.swift`, `LowSpecMetalTextureUploader.swift`, `LowSpecFrameLoop.swift` và `Shaders/LowSpecSprite.metal` vào target (nếu tùy biến modulemap, giữ `import RbxLowSpecC` khớp tên module).
-7. **Enable Bitcode = NO** (Apple đã loại bitcode ở các Xcode hiện đại), **Architectures = arm64** cho thiết bị, **Strip Style / Dead Code Stripping** mặc định của Xcode; kiểm tra `nm -gU librbx_tool.a | grep ' _rbx_'` trên macOS nếu nghi thiếu symbol.
+5. **Import Paths (Swift)**: trỏ tới thư mục chứa `module.modulemap` (`ios/LowSpecCore`) để `import RbxLowSpecC` và `import RbxLowSpecMetalBridge`. Nếu dùng Objective-C Bridging Header thay modulemap: `#include "rbx_lowspec_core.h"` và `#include "RbxMetalFormats.h"`.
+6. Thêm **`RbxMetalFormats.m`** (Compile Sources — ánh xạ tên format của Rust sang hằng `MTLPixelFormat*` của SDK), `RbxLowSpecCore.swift`, `LowSpecMetalTextureUploader.swift`, `LowSpecFrameLoop.swift` và `Shaders/LowSpecSprite.metal` vào target (giữ `RbxMetalFormats.h` cùng thư mục `RbxMetalFormats.m` / trên Header Search Paths).
+7. **Enable Bitcode = NO** (Apple đã loại bitcode ở các Xcode hiện đại; `scripts/build_ios.sh` đã truyền `-Cembed-bitcode=no` để object Rust không nhúng LLVM bitcode mới hơn Apple `nm`/`ld`), **Architectures = arm64** cho thiết bị, **Strip Style / Dead Code Stripping** mặc định của Xcode; kiểm tra `nm -gU librbx_tool.a | grep ' _rbx_'` trên macOS nếu nghi thiếu symbol.
 8. Chọn **Signing & Capabilities → Automatically manage signing** với Team & Bundle ID riêng; Product → Archive → **Distribute App → Development / Ad Hoc / TestFlight** sẽ tạo `.ipa` được ký mới hoàn toàn.
 
 ## 5. Checklist kiểm chứng trên thiết bị vật lý
@@ -82,7 +82,7 @@ Ma trận tối thiểu nên có:
 - Nếu có **iPad mini 4 (A8, 2 GB)**: kiểm nhánh GPU yếu hơn A8X; một máy hiện đại làm nhóm đối chứng hồi quy.
 
 Các phép đo cần ghi lại (hiện **chưa có** trong sandbox):
-1. **Thờii gian khởi động & nạp dữ liệu**: cold/warm launch tới khung hình đầu tiên; thời gian index `RobloxLib.framework` và load từng `.rbxl`/`.rbxm` thực tế trên flash của máy.
+1. **Thời gian khởi động & nạp dữ liệu**: cold/warm launch tới khung hình đầu tiên; thời gian index `RobloxLib.framework` và load từng `.rbxl`/`.rbxm` thực tế trên flash của máy.
 2. **Frame time**: dùng **Xcode Metal System Trace / GPU counters + CADisplayLink timestamp**:
    - Mục tiêu gợi ý ở `very_low` 30 fps: trung vị ≤ 30 ms, **p95 ≤ 33,3 ms**, p99 có ngân sách rõ ràng; đếm tỉ lệ khung > 50 ms.
    - Theo dõi `clamped_ns` / `dropped_ns` trong `TickOutcome.frame` để biết khi nào fixed-step phải cắt bước.
@@ -91,7 +91,7 @@ Các phép đo cần ghi lại (hiện **chưa có** trong sandbox):
    - Xác minh khi nhận `UIApplication.didReceiveMemoryWarningNotification` cache texture được giải phóng và trần chất lượng không vượt `very_low`.
 4. **Nhiệt & pin**: chạy liên tục ≥ 20–30 phút ở độ sáng/nhiệt phòng cố định, ghi `ProcessInfo.thermalState` (`nominal → fair → serious → critical`), FPS sau suy giảm nhiệt và mức hao pin.
 5. **Đúng định dạng GPU**: bật **Metal API Validation** trong scheme Debug:
-   - Kiểm blit PVRTC vuông lũy thừa hai (đặc biệt mip đuôi), ETC1→ETC2 RGB8 / sRGB, căn hàng 256 B cho texture nén thô không nén.
+   - Kiểm blit PVRTC vuông lũy thừa hai (đặc biệt mip đuôi), ETC1→ETC2 RGB8 / sRGB, căn hàng 256 B cho hàng texel không nén và bội số kích thước block (8/16 B) cho hàng block nén.
    - Kiểm không gian màu sRGB vs linear cho PNG/KTX/DDS sau transcode BCn→ASTC/PVRTC.
 6. **Đóng gói thật**: Archive → Validate → cài qua Xcode/Configurator/TestFlight trên máy thật; kiểm crash-free launch, background/foreground, đổi orientation, mất/lấy lại `MTKView` drawable.
 

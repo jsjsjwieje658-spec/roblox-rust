@@ -97,7 +97,14 @@ int main(void) {
 
     assert(rbx_engine_tick(eng, -1.0, sample, NULL, 0, &need) == RBX_INVALID_ARGUMENT);
     assert(rbx_engine_set_quality(eng, 0) == RBX_OK);
+    char *qjson = read_cached_json(eng);
+    assert(strstr(qjson, "\"level\":\"ultra_low\"") != NULL);
+    assert(strstr(qjson, "\"render_scale_permille\":550") != NULL);
+    free(qjson);
     assert(rbx_engine_set_quality(eng, 9) == RBX_INVALID_ARGUMENT);
+    qjson = read_cached_json(eng);
+    assert(strstr(qjson, "\"level\":\"ultra_low\"") != NULL);
+    free(qjson);
 
     /* Wrong-kind handle is InvalidHandle, never a type-confused deref. */
     rbx_handle_t vm = 0;

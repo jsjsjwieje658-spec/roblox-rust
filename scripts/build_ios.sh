@@ -70,7 +70,10 @@ build_one() {
   export "CFLAGS_${tvar}=-arch $arch -isysroot $sdk_path $min_flag -O2"
   export "CXXFLAGS_${tvar}=-arch $arch -isysroot $sdk_path $min_flag -O2 -std=c++17"
   export "$linker_var=$clang"
+  # Disable embedded LLVM bitcode: Apple removed bitcode (Xcode 14+), and rustc's newer
+  # LLVM bitcode otherwise makes Apple `nm`/`ld` warn "Unknown attribute kind (102)".
   CARGO_ENCODED_RUSTFLAGS="$(encode_rustflags \
+    "-Cembed-bitcode=no" \
     "-Clink-arg=-arch" "-Clink-arg=$arch" \
     "-Clink-arg=-isysroot" "-Clink-arg=$sdk_path" \
     "-Clink-arg=$min_flag")"
@@ -101,8 +104,9 @@ Xcode target settings:
   - Link Binary With Libraries: librbx_tool.a (device slice for iOS Device, simulator slice for Simulator)
   - Other Linker Flags: -lc++ -framework Metal -framework MetalKit -framework UIKit -framework Foundation
   - Library Search Paths: \$(PROJECT_DIR)/../ios/dist/device/lib (device)
-  - Import Paths (Swift): \$(PROJECT_DIR)/../ios/LowSpecCore   (module.modulemap -> RbxLowSpecC)
-  - Enable Bitcode: NO (bitcode was removed by Apple in modern Xcode)
+  - Import Paths (Swift): \$(PROJECT_DIR)/../ios/LowSpecCore   (module.modulemap -> RbxLowSpecC, RbxLowSpecMetalBridge)
+  - Compile Sources: add ios/LowSpecCore/RbxMetalFormats.m (maps plan format names to SDK MTLPixelFormat constants)
+  - Enable Bitcode: NO (bitcode was removed by Apple; Rust built with -Cembed-bitcode=no)
   - Architectures: arm64 for physical devices (iPhone 6s / SE1 / iPad Air 2 / mini 4 and newer)
 Built with IPHONEOS_DEPLOYMENT_TARGET=$IPHONEOS_DEPLOYMENT_TARGET using SDK $XCODE_SDK_PATH
 EOF

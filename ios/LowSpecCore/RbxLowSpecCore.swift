@@ -296,8 +296,12 @@ public final class LowSpecEngine {
         if handle != 0 { _ = rbx_engine_destroy(handle) }
     }
 
-    public func setQualityLevel(_ rank: UInt8) throws {
+    /// Applies rank 0..=4 and returns the exact `QualitySettings` now active in Rust
+    /// (cached on the handle by `rbx_engine_set_quality`, read without re-mutating state).
+    @discardableResult
+    public func setQualityLevel(_ rank: UInt8) throws -> RbxQualitySettings {
         try check(rbx_engine_set_quality(handle, rank), handle: handle)
+        return try readCachedJSON(RbxQualitySettings.self, handle: handle)
     }
 
     public func tick(dtSeconds: Double, pools: RbxPoolCounters) throws -> RbxTickOutcome {

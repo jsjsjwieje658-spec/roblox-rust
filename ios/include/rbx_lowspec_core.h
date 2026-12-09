@@ -63,7 +63,7 @@ size_t rbx_live_handle_count(void);
 rbx_status_t rbx_global_last_error(uint8_t *out, size_t cap, size_t *out_required);
 rbx_status_t rbx_last_error(rbx_handle_t handle, uint8_t *out, size_t cap, size_t *out_required);
 
-/* Idempotent read of the last tick / run_chunk / step JSON cached on `handle`. */
+/* Idempotent read of the last tick / set_quality / run_chunk / step JSON cached on `handle`. */
 rbx_status_t rbx_handle_last_json(rbx_handle_t handle, uint8_t *out, size_t cap, size_t *out_required);
 
 /* `machine` may be NULL (defaults to conservative iPhone 6s / SE1 profile). */
@@ -80,6 +80,7 @@ rbx_status_t rbx_engine_create(const uint8_t *config_json,
                                size_t config_len,
                                rbx_handle_t *out_handle);
 rbx_status_t rbx_engine_destroy(rbx_handle_t handle);
+/* Applies level 0..=4 and caches the resulting `QualitySettings` JSON for `rbx_handle_last_json`. */
 rbx_status_t rbx_engine_set_quality(rbx_handle_t handle, uint8_t level);
 
 /* dt_seconds must be finite and >= 0; output is `TickOutcome` JSON. */

@@ -12,6 +12,7 @@
 
 import Foundation
 import MetalKit
+import QuartzCore
 import UIKit
 
 public final class LowSpecFrameLoop: NSObject, MTKViewDelegate {
@@ -30,6 +31,8 @@ public final class LowSpecFrameLoop: NSObject, MTKViewDelegate {
     private var quality: RbxQualitySettings?
     /// Upper bound (0=ultra_low ... 4=high) tightened by memory warnings / thermal state.
     private var qualityCeiling: UInt8 = 4
+    /// Presentation FPS cap tightened by thermal pressure; never raised above device baseline.
+    private var fpsCap: Int
     private var observers: [NSObjectProtocol] = []
 
     /// Original directory layout preserved under `Bundle.main.resourceURL`:
@@ -62,10 +65,11 @@ public final class LowSpecFrameLoop: NSObject, MTKViewDelegate {
         self.textureCache = LowSpecTextureCache(device: device, queue: queue)
         self.commandQueue = queue
         self.gameDataRoot = root
+        self.fpsCap = max(Int(prof.recommended_fps), 1)
         super.init()
 
         view.delegate = self
-        view.preferredFramesPerSecond = Int(prof.recommended_fps)
+        view.preferredFramesPerSecond = fpsCap
         view.isPaused = false
         view.enableSetNeedsDisplay = false
         view.colorPixelFormat = .bgra8Unorm
@@ -110,24 +114,28 @@ public final class LowSpecFrameLoop: NSObject, MTKViewDelegate {
         switch ProcessInfo.processInfo.thermalState {
         case .serious:
             qualityCeiling = min(qualityCeiling, 1)
-            view.preferredFramesPerSecond = 30
+            fpsCap = min(fpsCap, 30)
         case .critical:
             qualityCeiling = min(qualityCeiling, 0)
-            view.preferredFramesPerSecond = 24
+            fpsCap = min(fpsCap, 24)
             textureCache.removeAll()
         default:
             break
         }
+        let targetFps = quality.map { Int($0.target_fps) } ?? fpsCap
+        view.preferredFramesPerSecond = min(max(targetFps, 1), max(fpsCap, 1))
     }
 
     private func applyDrawableScale(_ q: RbxQualitySettings) {
         let scale = min(max(Double(q.render_scale_permille) / 1000.0, 0.5), 1.0)
         let boundsPx = view.bounds.size
-        let nativeScale = view.contentScaleFactor
-        let maxDim = Int(profile.max_texture_dimension)
-        let w = min(max(Int((boundsPx.width * nativeScale * scale).rounded()), 1), maxDim)
-        let h = min(max(Int((boundsPx.height * nativeScale * scale).rounded()), 1), maxDim)
-        let target = CGSize(width: w, height: h)
+        let nativeScale = max(view.contentScaleFactor, 1.0)
+        let maxDim = min(max(Int(profile.max_texture_dimension), 1), 16_384)
+        let rawW = boundsPx.width * nativeScale * scale
+        let rawH = boundsPx.height * nativeScale * scale
+        let w = rawW.isFinite ? min(max(Int(min(rawW, CGFloat(maxDim)).rounded()), 1), maxDim) : 1
+        let h = rawH.isFinite ? min(max(Int(min(rawH, CGFloat(maxDim)).rounded()), 1), maxDim) : 1
+        let target = CGSize(width: CGFloat(w), height: CGFloat(h))
         if view.drawableSize != target { view.drawableSize = target }
     }
 
@@ -143,32 +151,41 @@ public final class LowSpecFrameLoop: NSObject, MTKViewDelegate {
         textureCache.advanceFrame()
         pools.textureBytes = textureCache.residentBytes
         // Approximate untracked drawable + depth surfaces; counts against total budget only.
+        // Clamped to <= 16384^2 px * 12 B (~3 GiB), so UInt64 math cannot overflow or trap on NaN.
+        let maxDim = CGFloat(min(max(Int(profile.max_texture_dimension), 1), 16_384))
+        let dw = view.drawableSize.width.isFinite ? min(max(view.drawableSize.width, 1), maxDim) : 1
+        let dh = view.drawableSize.height.isFinite ? min(max(view.drawableSize.height, 1), maxDim) : 1
         let colorBpp: UInt64 = 4
         let depthBpp: UInt64 = 2
-        pools.externalBytes = UInt64(max(view.drawableSize.width, 1) * max(view.drawableSize.height, 1))
-            * (colorBpp + depthBpp) * 2 // front/back estimate
+        pools.externalBytes = UInt64(dw.rounded()) * UInt64(dh.rounded()) * (colorBpp + depthBpp) * 2
 
         do {
-            var outcome = try engine.tick(dtSeconds: dt, pools: pools)
+            let outcome = try engine.tick(dtSeconds: dt, pools: pools)
+            let effective: RbxQualitySettings
             if Self.rank(of: outcome.quality_after.level) > qualityCeiling {
-                try engine.setQualityLevel(qualityCeiling)
+                // Host thermal/memory ceiling overrides Rust's governor decision: read back the
+                // settings actually applied by Rust instead of scaling to outcome.quality_after.
+                effective = try engine.setQualityLevel(qualityCeiling)
+            } else {
+                effective = outcome.quality_after
             }
-            quality = outcome.quality_after
-            applyDrawableScale(outcome.quality_after)
+            quality = effective
+            view.preferredFramesPerSecond = min(max(Int(effective.target_fps), 1), max(fpsCap, 1))
+            applyDrawableScale(effective)
             if outcome.memory.escalated || outcome.memory.pressure == "critical" {
                 textureCache.poolLimitBytes = max(textureCache.poolLimitBytes * 3 / 4, 32 * 1024 * 1024)
                 if outcome.memory.over_critical_pools.contains("texture") {
                     textureCache.removeAll()
                 }
             }
-            renderFrame(outcome: &outcome)
+            renderFrame(outcome: outcome)
         } catch {
             // Fail closed: skip this frame rather than spinning or unwrapping FFI errors.
             NSLog("LowSpecFrameLoop tick skipped: %@", String(describing: error))
         }
     }
 
-    private func renderFrame(outcome: inout RbxTickOutcome) {
+    private func renderFrame(outcome: RbxTickOutcome) {
         guard let pass = view.currentRenderPassDescriptor,
               let drawable = view.currentDrawable,
               let cmd = textureCacheCommandBuffer() else { return }

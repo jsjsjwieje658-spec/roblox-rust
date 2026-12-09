@@ -119,6 +119,22 @@ fn device_description_and_engine_lifecycle_via_two_call_buffers() {
     let (_, err) = fetch_string(|out, cap, req| unsafe { rbx_last_error(h, out, cap, req) });
     assert!(err.contains("dt_seconds"));
 
+    // Host thermal/memory ceiling: set_quality caches the exact QualitySettings applied,
+    // while an out-of-range rank leaves both state and cached JSON untouched.
+    assert_eq!(rbx_engine_set_quality(h, 0), RbxStatus::Ok);
+    let (_, q) = fetch_json(|out, cap, req| unsafe { rbx_handle_last_json(h, out, cap, req) });
+    assert_eq!(q["level"], "ultra_low");
+    assert_eq!(q["render_scale_permille"], 550);
+    assert_eq!(q["max_texture_dim"], 256);
+    assert_eq!(rbx_engine_set_quality(h, 9), RbxStatus::InvalidArgument);
+    let (_, q_after_reject) =
+        fetch_json(|out, cap, req| unsafe { rbx_handle_last_json(h, out, cap, req) });
+    assert_eq!(q_after_reject, q);
+    assert_eq!(rbx_engine_set_quality(h, 1), RbxStatus::Ok);
+    let (_, q_restored) =
+        fetch_json(|out, cap, req| unsafe { rbx_handle_last_json(h, out, cap, req) });
+    assert_eq!(q_restored["level"], "very_low");
+
     // Wrong handle kind & double-destroy are rejected deterministically.
     assert_eq!(rbx_luau_destroy(h), RbxStatus::InvalidHandle);
     assert_eq!(rbx_engine_destroy(h), RbxStatus::Ok);
